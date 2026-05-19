@@ -173,7 +173,40 @@ style: |
 让每一个 AI 产品 <span class="gradient">自己说出</span> 它哪里错了
 </div>
 
-<div class="muted">Sentry for AI agents · MIT · 自托管</div>
+<div class="muted">Sentry for AI agents · Replay 沙箱 · MIT · 自托管</div>
+
+---
+
+<!-- Slide 1b: What is Sentry? -->
+
+## 先科普:什么是 Sentry?
+
+**Sentry**(sentry.io)是 2012 年开源、上市的**应用错误监控平台**。
+
+- 每个互联网公司的服务端代码**几乎都接** Sentry
+- 估值 **$3B+**,ARR 约 **$200M+**
+- 商业化路径:**开源核心 → Cloud → Enterprise**
+- 关键洞察:**生产环境的不可见性,本身就是付费理由**
+
+> "Sentry 让生产 bug 不再无声。<span class="gradient">SmartLoop 让 AI 答错不再无声</span>。"
+
+---
+
+<!-- Slide 1c: Sentry vs SmartLoop -->
+
+## Sentry 给软件,SmartLoop 给 AI · <span class="gradient">几乎 1:1 镜像</span>
+
+| Sentry(软件)| SmartLoop(AI)|
+|---|---|
+| 错误事件 Error | AI 交互事件 |
+| 异常堆栈 Stack trace | Tool call + Judge reasoning |
+| 错误分组 Issue grouping | Bad-case 自动 Cluster |
+| 突发告警 Spike alert | Cluster 飙升告警 |
+| 发布追踪 Releases | Prompt 版本追踪 |
+| 性能 Performance | 延迟 + 成本 + Judge 分 |
+| **Session Replay** | **Replay 沙箱** |
+
+> Sentry 走过的演进路径(OSS → Cloud → Enterprise),**SmartLoop 在 AI 时代再走一遍**。
 
 ---
 
@@ -408,6 +441,37 @@ Suspected: prompt v3.2 removed "only cite context"
 | ✅ 同行验证 | PostHog / Sentry / Helicone / LangFuse 走过同条路 |
 
 **变现路径**:OSS Core (M0-12) → Cloud (M12-24) → Enterprise (M24+)
+
+---
+
+<!-- Slide 12a: Product evolution phases -->
+
+## 产品演进:3 个阶段
+
+| 阶段 | 时间 | 核心能力 | 类比 Sentry |
+|---|---|---|---|
+| 🟢 **Phase 1** Observability | 现在 ~ M6 | SDK · Judge · Cluster · 告警 · Dashboard | Error Monitoring |
+| 🟡 **Phase 2** Action | M6 ~ M18 | **Replay 沙箱**(已上线)· Golden case · Prompt diff · A/B 测试 | Releases · Performance · Session Replay |
+| 🔮 **Phase 3** Intelligence | M18+ | 自动 prompt 改写建议 · 回归预测 · 跨产品洞察 · Red-team 测试 | Issue Detection + AI |
+
+> 长期:**AI Reliability Engineering 的事实标准底座**——像 Sentry/Datadog 在软件可靠性领域一样。
+
+---
+
+<!-- Slide 12b: First dogfood users -->
+
+## 首批 dogfood 用户:<span class="gradient">CRM Claw + HelpKnow</span>
+
+我们公司**两个不同业务的 AI agent** 已经/正在接入 SmartLoop:
+
+| | 业务 | 在 SmartLoop 里 |
+|---|---|---|
+| 🟦 **CRM Claw** | 销售 AI 副驾(跨境销售管理) | 14 events · 2 clusters · Replay demo 来源 |
+| 🟩 **HelpKnow** | 客服知识助手(实时查文档) | 8 events · 3 clusters · 接入中 |
+
+> 不同业务、不同提示风格、不同失败模式 — **平台化叙事不再是 PPT 论点,是仓库里的硬数据**。
+
+**横向扩展只是时间问题**:任何公司有第 2 个 AI 产品,SmartLoop 的边际价值指数上升。
 
 ---
 

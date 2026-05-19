@@ -12,10 +12,39 @@
 
 **SmartLoop 是 AI 产品的统一质量平台**——SDK 一行接入,所有 AI 交互自动评分、差评自动归类、prompt 改动跑回归、异常实时告警。**MIT 开源,可自托管,任何 LLM 都能接**。
 
-类比:**Sentry for AI agents**——Sentry 抓代码崩溃,我们抓 AI 答错。
+一句话定位:**Sentry for AI agents + 沙箱 Replay 环境**——Sentry 抓代码崩溃,我们抓 AI 答错;Sentry 给你 stack trace,我们给你 cluster + replay。
+
+**首批 dogfood 用户**:公司内部已有两个 AI agent 产品接入 / 准备接入 —— **CRM Claw**(销售 AI 副驾)+ **HelpKnow**(客服知识助手)。两条不同业务线的 AI 共用同一个质量平台,这正是 SmartLoop 平台化叙事的最佳验证。
 
 公网 demo:**http://47.82.1.197**
 GitHub:**https://github.com/Binzaga/SmartLoop**
+
+---
+
+## 0. 先科普:什么是 Sentry,为什么这个类比关键
+
+**Sentry**(sentry.io)是 2012 年开源、现已上市的**应用错误监控平台**。任何一行代码崩溃、任何一次异常、任何一个慢查询——Sentry 都会**捕获 → 自动归类 → 告警 → 给开发者 stack trace 看怎么修**。
+
+- 开源核心 + 云托管 + 企业版,商业化三段式
+- 公司估值 $3B+,2024 年 ARR ~$200M+
+- 几乎每个互联网公司的服务端代码都接 Sentry
+- 关键洞察:**生产环境的不可见性,本身就是付费理由**
+
+### Sentry vs SmartLoop 能力对照
+
+| Sentry(给软件用)| SmartLoop(给 AI 用)|
+|---|---|
+| 错误事件 Error event | AI 交互事件 AI event |
+| 异常堆栈 Stack trace | Tool call timeline + Judge reasoning |
+| 错误分组 Issue grouping | Bad-case 自动 Cluster |
+| 突发告警 Spike alert | Cluster 飙升告警(钉钉/Slack)|
+| 发布追踪 Releases | Prompt 版本追踪 |
+| 性能监控 Performance | 延迟 + 成本 + Judge 分 |
+| **Session Replay** | **Replay 沙箱**(用新 prompt 重跑差评)|
+
+**两者几乎是 1:1 镜像**——Sentry 是给软件 bug 的,SmartLoop 是给 AI bug 的。同样的演进路径(OSS → Cloud → Enterprise)在 AI 时代再走一遍。
+
+> "Sentry 让生产 bug 不再无声。SmartLoop 让 AI 答错不再无声。"
 
 ---
 
@@ -275,6 +304,72 @@ sl.log({
 
 ---
 
+## 9.5. 产品演进:3 个阶段(短期 → 长期)
+
+我们不只是做一个监控工具。SmartLoop 有清晰的**3 阶段产品演进路径**:
+
+### 🟢 Phase 1 — Observability(现在 ~ M6)
+**让 AI 产品的质量"可见"**
+- ✅ SDK + 事件上报
+- ✅ LLM-as-Judge 自动评分
+- ✅ Bad-case 自动聚类
+- ✅ 实时告警(钉钉)
+- ✅ 多产品 Dashboard
+
+> 类比 Sentry 的 Error Monitoring 核心。**目标:把"AI 在生产环境出了什么问题"这件事可视化。**
+
+### 🟡 Phase 2 — Action(M6 ~ M18)
+**让"知道问题"变成"修了问题"**
+- 🚧 Replay 沙箱(已上线,持续打磨)— 用新 prompt 重跑历史差评
+- 📋 Golden case 回归测试(prompt 改动一键跑通过率 diff)
+- 📋 Prompt 版本管理 + diff 可视化
+- 📋 A/B 测试基础设施(线上流量分流 + 回测)
+- 📋 一键"采纳 prompt"流程
+
+> 类比 Sentry 的 Releases + Performance + Session Replay。**目标:把"修复 AI 质量"压缩到 5 分钟以内。**
+
+### 🔮 Phase 3 — Intelligence(M18+)
+**让平台主动告诉你怎么修**
+- 💭 基于 bad case 模式自动建议 prompt 改写
+- 💭 上线前预测回归(基于历史 prompt 变化的判别模型)
+- 💭 跨产品 cluster 洞察("CRM Claw 和 HelpKnow 都在日期处理上幻觉")
+- 💭 Synthetic adversarial testing(AI 自动 red-team 你的 agent)
+- 💭 Prompt pattern 公共库(社区共享高质量 prompt 模式)
+
+> **目标**:**AI 团队不需要"质量工程师"——SmartLoop 就是质量工程师**。
+
+### 🚀 长期愿景:AI Reliability Engineering 的默认栈
+
+像 Datadog / Sentry / PagerDuty 一起组成"软件可靠性工程"的默认栈一样,**SmartLoop 要成为"AI 可靠性工程"(AI-RE)的事实标准基础设施**:
+
+- 每个团队部署 AI 产品时 **第一个装的工具**
+- Plugin 生态(自定义 judge、集成、dashboard)
+- 数据底盘:支撑未来 AI Reliability 领域的**所有衍生产品**
+- 5 年内目标:像今天的 Sentry 一样,**99% 的 AI 团队的标配**
+
+---
+
+## 9.6. 首批 dogfood 用户:CRM Claw + HelpKnow
+
+平台化产品的关键论点是:**它能服务多个不同业务的 AI 产品**。
+我们公司内部已经准备好**两个不同业务的 AI agent** 上 SmartLoop:
+
+### 🟦 CRM Claw — 销售 AI 副驾
+- 业务:跨境销售管理的 AI 副驾,帮 sales 自动整理客户、生成跟进话术
+- 当前在 SmartLoop 里有 **2 个 active cluster**(Hallucination · Too short)
+- 是我们 Replay Sandbox 主 demo 数据来源
+
+### 🟩 HelpKnow — 客服知识助手
+- 业务:实时从知识库 + 历史对话里捞文档,让客服秒级响应
+- 已接入 SmartLoop,**8 条事件 / 3 个 cluster 在跑**
+- 不同业务、不同提示风格、不同失败模式——**正是平台化的最佳验证**
+
+> 一条数据线 → 两条业务线 → 同一个 Quality 平台 —— SmartLoop 的平台性不再是 PPT 上的论点,是**仓库里 8 + 14 条事件、5 个真实 cluster 的硬数据**。
+
+**横向扩展只是时间问题**:任何公司里只要有第 2 个 AI 产品,SmartLoop 的边际价值就指数上升。
+
+---
+
 ## 10. 路线图(未来 6 个月)
 
 ✅ 已完成:
@@ -317,7 +412,9 @@ sl.log({
 
 ## 12. 一句话总结
 
-> **SmartLoop 是 AI 产品的 Sentry——产品越多,越离不开它。开源、自托管、MIT,世界上每个 AI 团队都该有一个。**
+> **SmartLoop 是 AI 产品的 Sentry,加上一个 Replay 沙箱——产品越多,越离不开它。**
+>
+> **开源、自托管、MIT,世界上每个 AI 团队都该有一个。**
 
 ---
 
