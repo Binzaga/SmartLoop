@@ -1,0 +1,20 @@
+[Unit]
+Description=SmartLoop API
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/jump/smartloop/apps/api
+EnvironmentFile=/home/jump/smartloop/apps/api/.env
+ExecStart=/root/.bun/bin/bun run src/server.ts
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/smartloop/api.log
+StandardError=append:/var/log/smartloop/api.err
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

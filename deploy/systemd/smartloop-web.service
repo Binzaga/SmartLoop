@@ -1,0 +1,20 @@
+[Unit]
+Description=SmartLoop Web (Next.js)
+After=smartloop-api.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/jump/smartloop/apps/web
+EnvironmentFile=/home/jump/smartloop/apps/web/.env.local
+ExecStart=/root/.bun/bin/bun run dev
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/smartloop/web.log
+StandardError=append:/var/log/smartloop/web.err
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target
