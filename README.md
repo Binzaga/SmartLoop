@@ -160,7 +160,8 @@ smartloop/
     ├── OPEN_SOURCE_ROADMAP.md    6-month community + launch operations plan
     ├── SHARE.md                  Internal-share pitch document (中文)
     ├── SLIDES.md                 Team-share slide deck (Marp markdown · build with `bun run slides`)
-    └── TEAM.md                   Team roles + 6-month workstream split (3-person org)
+    ├── TEAM.md                   Team roles + 6-month workstream split (3-person org)
+    └── WORKFLOW.md               Day-to-day collaboration playbook (FE + BE in one monorepo)
 ```
 
 ---
