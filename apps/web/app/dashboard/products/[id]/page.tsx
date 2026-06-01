@@ -144,13 +144,22 @@ export default async function ProductDetail(props: {
           <div className="flex items-center justify-end gap-6">
             <div className="flex flex-col items-end gap-3">
               <HealthRing score={healthScore} size={104} />
-              <Link
-                href={`/dashboard/products/${product.id}/replays`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-[11px] text-text-secondary hover:border-border hover:text-text-primary"
-              >
-                Replay sandbox
-                <IconArrowRight size={11} />
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/dashboard/products/${product.id}/alerts`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-[11px] text-text-secondary hover:border-border hover:text-text-primary"
+                >
+                  告警配置
+                  <IconArrowRight size={11} />
+                </Link>
+                <Link
+                  href={`/dashboard/products/${product.id}/replays`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-[11px] text-text-secondary hover:border-border hover:text-text-primary"
+                >
+                  Replay sandbox
+                  <IconArrowRight size={11} />
+                </Link>
+              </div>
             </div>
           </div>
         </header>
