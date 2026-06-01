@@ -369,6 +369,30 @@ export const alertRules = pgTable(
   }),
 )
 
+/**
+ * Per-product notification channels (DingTalk webhook, generic webhook).
+ * Alert rules reference these by id via their `channels` jsonb array.
+ */
+export const alertChannels = pgTable(
+  "alert_channels",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    type: text("type").notNull(), // 'dingtalk' | 'generic'
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    secret: text("secret"), // DingTalk sign secret (optional)
+    enabled: boolean("enabled").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    productEnabledIdx: index("alert_channels_product_enabled_idx").on(t.productId, t.enabled),
+  }),
+)
+
 export const alerts = pgTable(
   "alerts",
   {

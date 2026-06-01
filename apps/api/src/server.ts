@@ -10,6 +10,7 @@ import { judgeRoutes } from "./routes/judge"
 import { dashboardRoutes } from "./routes/dashboard"
 import { authRoutes } from "./routes/auth"
 import { replayRoutes } from "./routes/replay"
+import { alertConfigRoutes } from "./routes/alert-config"
 import { startJudgeWorker } from "./workers/judge-worker"
 import { startClusterWorker } from "./workers/cluster-worker"
 import { startAlertWorker } from "./workers/alert-worker"
@@ -41,6 +42,7 @@ await app.register(adminRoutes)
 await app.register(judgeRoutes)
 await app.register(dashboardRoutes)
 await app.register(replayRoutes)
+await app.register(alertConfigRoutes)
 
 // Authenticated event ingestion
 await app.register(eventRoutes)

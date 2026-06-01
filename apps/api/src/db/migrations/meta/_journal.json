@@ -29,6 +29,13 @@
       "when": 1779089390373,
       "tag": "0003_unique_namora",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1780302139733,
+      "tag": "0004_famous_devos",
+      "breakpoints": true
     }
   ]
 }
