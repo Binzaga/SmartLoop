@@ -17,7 +17,7 @@
 | **Engineer B** · Quality UX | **看见问题 → 修了它** —— Dashboard · 详情页 · Replay 沙箱 · Auth · Marketing | 不擅自改 Judge prompt / Alert 规则;不动检测侧 worker |
 
 **核心原则**:**每个模块由一个人完整拥有(API + DB + Worker + UI)**。
-能让一个人决定的事,绝不开会。
+能让一个人决定的事,绝不开会 111。
 
 ---
 
