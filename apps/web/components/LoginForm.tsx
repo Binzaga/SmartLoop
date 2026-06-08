@@ -3,13 +3,16 @@
 import { useState, useActionState } from "react"
 import { IconArrowRight } from "@/components/icons"
 import { authAction } from "@/app/login/actions"
+import type { DashboardStrings } from "@/lib/dashboard-i18n"
 
 export function LoginForm({
   defaultMode = "login",
   next,
+  t,
 }: {
   defaultMode?: "login" | "signup"
   next?: string
+  t: DashboardStrings["login"]
 }) {
   const [mode, setMode] = useState<"login" | "signup">(defaultMode)
   const [state, formAction, isPending] = useActionState(authAction, undefined)
@@ -26,7 +29,7 @@ export function LoginForm({
               : "text-text-tertiary hover:text-text-secondary"
           }`}
         >
-          Sign in
+          {t.signIn}
         </button>
         <button
           type="button"
@@ -37,7 +40,7 @@ export function LoginForm({
               : "text-text-tertiary hover:text-text-secondary"
           }`}
         >
-          Create account
+          {t.signUp}
         </button>
       </div>
 
@@ -47,27 +50,27 @@ export function LoginForm({
 
         {mode === "signup" && (
           <Field
-            label="Name (optional)"
+            label={t.nameLabel}
             name="name"
             type="text"
-            placeholder="Your name"
+            placeholder={t.namePlaceholder}
             autoComplete="name"
           />
         )}
         <Field
-          label="Email"
+          label={t.emailLabel}
           name="email"
           type="email"
           required
-          placeholder="you@example.com"
+          placeholder={t.emailPlaceholder}
           autoComplete="email"
         />
         <Field
-          label="Password"
+          label={t.passwordLabel}
           name="password"
           type="password"
           required
-          placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+          placeholder={mode === "signup" ? t.signupPasswordPlaceholder : t.loginPasswordPlaceholder}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
           minLength={mode === "signup" ? 8 : undefined}
         />
@@ -83,7 +86,7 @@ export function LoginForm({
           disabled={isPending}
           className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to text-sm font-medium text-bg-base transition disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isPending ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+          {isPending ? t.wait : mode === "signup" ? t.signUp : t.signIn}
           {!isPending && <IconArrowRight size={14} />}
         </button>
       </form>

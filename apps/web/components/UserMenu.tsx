@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { useCurrentUser } from "@/components/UserContext"
+import type { DashboardStrings } from "@/lib/dashboard-i18n"
 
-export function UserMenu() {
+export function UserMenu({ t }: { t: DashboardStrings["userMenu"] }) {
   const user = useCurrentUser()
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -49,7 +50,7 @@ export function UserMenu() {
               <p className="truncate text-[11px] text-text-tertiary">{user.email}</p>
               {user.isAdmin && (
                 <span className="mt-2 inline-block rounded border border-accent-from/30 bg-accent-from/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-accent-from">
-                  Admin
+                  {t.admin}
                 </span>
               )}
             </div>
@@ -58,7 +59,7 @@ export function UserMenu() {
               disabled={pending}
               className="block w-full px-3 py-2 text-left text-sm text-text-secondary hover:bg-bg-elev-2 disabled:opacity-50"
             >
-              {pending ? "Signing out…" : "Sign out"}
+              {pending ? t.signingOut : t.signOut}
             </button>
           </div>
         </>

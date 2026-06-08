@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { IconArrowRight } from "@/components/icons"
+import type { DashboardStrings } from "@/lib/dashboard-i18n"
+import { replaceVars } from "@/lib/dashboard-i18n"
 
 interface SourceMeta {
   type: "cluster" | "event_ids" | "recent"
@@ -16,10 +18,12 @@ export function ReplayForm({
   productId,
   defaultName,
   defaultSource,
+  t,
 }: {
   productId: string
   defaultName?: string
   defaultSource: SourceMeta
+  t: DashboardStrings["replayForm"]
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -36,11 +40,11 @@ export function ReplayForm({
     e.preventDefault()
     setError(null)
     if (newPrompt.trim().length < 10) {
-      setError("Prompt must be at least 10 characters.")
+      setError(t.promptTooShort)
       return
     }
     if (!name.trim()) {
-      setError("Give this replay a name (e.g. 'v3.3 stricter grounding').")
+      setError(t.nameRequired)
       return
     }
 
@@ -69,7 +73,7 @@ export function ReplayForm({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data.error ?? "Failed to start replay")
+        setError(data.error ?? t.startFailed)
         return
       }
       router.push(`/dashboard/replays/${data.runId}`)
@@ -81,32 +85,34 @@ export function ReplayForm({
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <FieldGroup label="Replay name" hint="Use a label like 'v3.3 fix hallucination' so you can find this run later.">
+      <FieldGroup label={t.nameLabel} hint={t.nameHint}>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="v3.3 — stricter grounding"
+          placeholder={t.namePlaceholder}
           required
           className="w-full rounded-lg border border-border-soft bg-bg-elev-2 px-3 py-2 text-sm placeholder:text-text-quaternary focus:border-border-strong focus:outline-none"
         />
       </FieldGroup>
 
-      <FieldGroup label="Source events">
+      <FieldGroup label={t.sourceLabel}>
         {defaultSource.type === "cluster" ? (
           <div className="rounded-lg border border-border-soft bg-bg-elev-2/60 p-3 text-sm">
-            Cluster:{" "}
-            <span className="font-medium">{defaultSource.clusterName ?? "(unnamed)"}</span>{" "}
-            <span className="text-text-tertiary">— all events in this cluster will be replayed.</span>
+            {t.cluster}{" "}
+            <span className="font-medium">{defaultSource.clusterName ?? t.unnamed}</span>{" "}
+            <span className="text-text-tertiary">— {t.clusterHint}</span>
           </div>
         ) : defaultSource.type === "event_ids" ? (
           <div className="rounded-lg border border-border-soft bg-bg-elev-2/60 p-3 text-sm">
-            {defaultSource.eventIds?.length ?? 0} specific event
-            {(defaultSource.eventIds?.length ?? 0) !== 1 ? "s" : ""} selected.
+            {replaceVars(t.selectedEvents, {
+              count: defaultSource.eventIds?.length ?? 0,
+              plural: (defaultSource.eventIds?.length ?? 0) !== 1 ? "s" : "",
+            })}
           </div>
         ) : (
           <div className="space-y-3 rounded-lg border border-border-soft bg-bg-elev-2/60 p-3">
-            <p className="text-sm">Recent low-score events (score ≤ 3) from the last:</p>
+            <p className="text-sm">{t.recentLowScore}</p>
             <div className="flex flex-wrap gap-2">
               {[6, 24, 72, 168].map((h) => (
                 <button
@@ -127,7 +133,7 @@ export function ReplayForm({
         )}
       </FieldGroup>
 
-      <FieldGroup label="Model" hint="The model that will generate the new outputs. Defaults to your primary.">
+      <FieldGroup label={t.modelLabel} hint={t.modelHint}>
         <select
           value={model}
           onChange={(e) => setModel(e.target.value)}
@@ -139,18 +145,20 @@ export function ReplayForm({
       </FieldGroup>
 
       <FieldGroup
-        label="New system prompt"
-        hint="The prompt you want to test. Each event's original user input will be replayed against this."
+        label={t.newPromptLabel}
+        hint={t.newPromptHint}
       >
         <textarea
           value={newPrompt}
           onChange={(e) => setNewPrompt(e.target.value)}
           rows={10}
           required
-          placeholder={`You are a helpful customer-service AI.\n\nCore rules:\n- Only answer based on context I provide or tool output.\n- If you don't have grounded info, reply "I need more context to answer".\n- Never invent customer names, order IDs, or numbers.`}
+          placeholder={t.promptPlaceholder}
           className="sl-mono w-full resize-y rounded-lg border border-border-soft bg-bg-elev-2 px-3 py-2 text-[13px] leading-relaxed placeholder:text-text-quaternary focus:border-border-strong focus:outline-none"
         />
-        <p className="mt-1.5 text-[11px] text-text-tertiary">{newPrompt.length} characters</p>
+        <p className="mt-1.5 text-[11px] text-text-tertiary">
+          {replaceVars(t.characters, { count: newPrompt.length })}
+        </p>
       </FieldGroup>
 
       {error && (
@@ -165,14 +173,14 @@ export function ReplayForm({
           onClick={() => router.back()}
           className="rounded-xl border border-border-soft bg-bg-elev-1 px-4 py-2 text-sm text-text-secondary hover:border-border"
         >
-          Cancel
+          {t.cancel}
         </button>
         <button
           type="submit"
           disabled={pending}
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2 text-sm font-medium text-bg-base disabled:opacity-50"
         >
-          {pending ? "Queueing…" : "Start replay"}
+          {pending ? t.queueing : t.start}
           <IconArrowRight size={14} />
         </button>
       </div>

@@ -1,6 +1,9 @@
 import { adminFetch } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { IconAlert, IconArrowRight, IconClock } from "@/components/icons"
+import { dateLocale, replaceVars } from "@/lib/dashboard-i18n"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import Link from "next/link"
 
 export const dynamic = "force-dynamic"
@@ -28,13 +31,6 @@ interface GlobalRule {
   lastTriggeredAt: string | null
 }
 
-const RULE_TYPES: Record<string, string> = {
-  cluster_spike: "差评簇飙升",
-  thumbs_down_rate: "差评率过高",
-  low_score: "平均分下跌",
-  error_rate: "错误率过高",
-}
-
 const SEV_CLS: Record<string, string> = {
   critical: "border-red-500/40 bg-red-500/10 text-red-300",
   warning: "border-amber-500/40 bg-amber-500/10 text-amber-300",
@@ -42,6 +38,7 @@ const SEV_CLS: Record<string, string> = {
 }
 
 export default async function GlobalAlertsPage() {
+  const { locale, t } = await getDashboardI18n()
   const [alertsRes, rulesRes, overview] = await Promise.all([
     adminFetch<{ alerts: FiredAlert[] }>("/admin/dashboard/alerts"),
     adminFetch<{ rules: GlobalRule[]; channelsByProduct: Record<string, number> }>(
@@ -73,28 +70,29 @@ export default async function GlobalAlertsPage() {
               <span className="text-[17px] font-semibold tracking-tight">SmartLoop</span>
             </Link>
             <span className="text-text-quaternary">/</span>
-            <span className="text-sm text-text-secondary">告警</span>
+            <span className="text-sm text-text-secondary">{t.alerts.nav}</span>
           </div>
+          <LanguageSwitch locale={locale} />
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-6 pb-20 pt-8">
         <section className="mb-8">
-          <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-accent-from">Alerting</p>
-          <h1 className="text-3xl font-semibold tracking-tight">告警中心</h1>
+          <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-accent-from">{t.alerts.eyebrow}</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.alerts.title}</h1>
           <p className="mt-2 max-w-2xl text-sm text-text-secondary">
-            所有产品的告警规则、通道概况与最近触发记录。点进任一产品配置其规则。
+            {t.alerts.subtitle}
           </p>
         </section>
 
         {/* Recent fired alerts */}
         <section className="mb-10">
           <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
-            <IconAlert size={16} /> 最近触发
+            <IconAlert size={16} /> {t.alerts.recent}
           </h2>
           {alertsRes.alerts.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border-soft px-4 py-6 text-center text-sm text-text-tertiary">
-              暂无触发的告警。
+              {t.alerts.none}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -114,11 +112,11 @@ export default async function GlobalAlertsPage() {
                       </span>
                       <span className="font-medium">{a.title}</span>
                       {a.status === "resolved" && (
-                        <span className="text-[11px] text-text-quaternary">已恢复</span>
+                        <span className="text-[11px] text-text-quaternary">{t.alerts.resolved}</span>
                       )}
                     </div>
                     <div className="mt-0.5 text-xs text-text-tertiary">
-                      {a.productName} · {new Date(a.triggeredAt).toLocaleString("zh-CN")}
+                      {a.productName} · {new Date(a.triggeredAt).toLocaleString(dateLocale(locale))}
                     </div>
                   </div>
                   <Link
@@ -135,7 +133,7 @@ export default async function GlobalAlertsPage() {
 
         {/* Per-product config overview */}
         <section>
-          <h2 className="mb-3 text-base font-semibold">按产品配置</h2>
+          <h2 className="mb-3 text-base font-semibold">{t.alerts.perProduct}</h2>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {overview.products.map((p) => {
               const rules = rulesByProduct.get(p.productId) ?? []
@@ -154,8 +152,8 @@ export default async function GlobalAlertsPage() {
                     />
                   </div>
                   <div className="mt-3 flex items-center gap-4 text-xs text-text-tertiary">
-                    <span>{enabledCount}/{rules.length} 规则启用</span>
-                    <span>{channelsByProduct[p.productId] ?? 0} 通道</span>
+                    <span>{replaceVars(t.alerts.rulesEnabled, { enabled: enabledCount, total: rules.length })}</span>
+                    <span>{replaceVars(t.alerts.channels, { count: channelsByProduct[p.productId] ?? 0 })}</span>
                   </div>
                   {rules.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -164,7 +162,7 @@ export default async function GlobalAlertsPage() {
                           key={r.id}
                           className="rounded bg-bg-elev-3 px-1.5 py-0.5 text-[11px] text-text-quaternary"
                         >
-                          {RULE_TYPES[r.condition.type] ?? r.condition.type}
+                          {t.alerts.ruleTypes[r.condition.type as keyof typeof t.alerts.ruleTypes] ?? r.condition.type}
                         </span>
                       ))}
                     </div>

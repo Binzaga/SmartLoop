@@ -1,6 +1,7 @@
 import { adminFetch, type ProductHealth, type EventSummary } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
 import { UserMenu } from "@/components/UserMenu"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { HealthRing } from "@/components/HealthRing"
 import { Sparkline } from "@/components/Sparkline"
 import {
@@ -21,6 +22,10 @@ import {
   IconThumbsDown,
   IconThumbsUp,
 } from "@/components/icons"
+import type { DashboardStrings } from "@/lib/dashboard-i18n"
+import { dateLocale, replaceVars } from "@/lib/dashboard-i18n"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
+import type { Locale } from "@/lib/i18n"
 import Link from "next/link"
 
 export const dynamic = "force-dynamic"
@@ -37,6 +42,7 @@ async function fetchOverview() {
 }
 
 export default async function Home() {
+  const { locale, t } = await getDashboardI18n()
   let data: OverviewResponse | undefined
   let error: string | null = null
   try {
@@ -52,13 +58,13 @@ export default async function Home() {
 
   return (
     <>
-      <TopBar />
+      <TopBar t={t} locale={locale} />
       <main className="mx-auto max-w-7xl px-6 pb-20 pt-10">
         {error && (
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 text-sm sl-fade-in">
             <IconAlert size={20} className="mt-0.5 text-red-400 shrink-0" />
             <div>
-              <div className="font-semibold text-red-300">API 不可达</div>
+              <div className="font-semibold text-red-300">{t.common.apiUnavailable}</div>
               <div className="sl-mono mt-1 text-xs text-red-200/70">{error}</div>
             </div>
           </div>
@@ -66,26 +72,26 @@ export default async function Home() {
 
         {data && (
           <>
-            <Hero totals={data.totals} />
-            <SpotlightStrip spotlight={spotlight ?? null} />
+            <Hero totals={data.totals} t={t} />
+            <SpotlightStrip spotlight={spotlight ?? null} t={t} locale={locale} />
             <SectionTitle
-              eyebrow="Products"
-              title="实时健康看板"
-              hint="评分综合 24h 评测分 × 差评率 × 幻觉次数"
+              eyebrow={t.home.productsEyebrow}
+              title={t.home.productsTitle}
+              hint={t.home.productsHint}
               icon={<IconChart size={14} />}
             />
-            <ProductsGrid products={data.products} />
+            <ProductsGrid products={data.products} t={t} />
             <SectionTitle
-              eyebrow="Live"
-              title="实时事件流"
-              hint={`最近 ${data.recentEvents.length} 条 AI 交互`}
+              eyebrow={t.home.liveEyebrow}
+              title={t.home.liveEventsTitle}
+              hint={replaceVars(t.home.recentEventsHint, { count: data.recentEvents.length })}
               icon={<IconActivity size={14} />}
             />
-            <EventTable events={data.recentEvents} />
+            <EventTable events={data.recentEvents} t={t} locale={locale} />
           </>
         )}
       </main>
-      <Footer />
+      <Footer t={t} />
     </>
   )
 }
@@ -94,7 +100,7 @@ export default async function Home() {
 // Top Bar
 // ============================================================================
 
-function TopBar() {
+function TopBar({ t, locale }: { t: DashboardStrings; locale: Locale }) {
   return (
     <header className="sl-glass sticky top-0 z-30 border-b border-border-soft">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
@@ -117,7 +123,7 @@ function TopBar() {
             </span>
             <input
               type="text"
-              placeholder="搜索事件、cluster、产品…"
+              placeholder={t.home.searchPlaceholder}
               className="w-full rounded-lg border border-border-soft bg-bg-elev-1 px-9 py-1.5 text-sm placeholder:text-text-quaternary focus:border-border-strong focus:outline-none"
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 sl-mono text-[10px] text-text-tertiary">
@@ -127,22 +133,23 @@ function TopBar() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <LiveBadge />
-          <UserMenu />
+          <LiveBadge t={t} />
+          <LanguageSwitch locale={locale} />
+          <UserMenu t={t.userMenu} />
         </div>
       </div>
     </header>
   )
 }
 
-function LiveBadge() {
+function LiveBadge({ t }: { t: DashboardStrings }) {
   return (
     <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1">
       <span className="relative flex h-1.5 w-1.5">
         <span className="sl-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
       </span>
-      <span className="text-[10px] font-medium uppercase tracking-wider text-emerald-300">Live</span>
+      <span className="text-[10px] font-medium uppercase tracking-wider text-emerald-300">{t.common.live}</span>
     </div>
   )
 }
@@ -153,8 +160,10 @@ function LiveBadge() {
 
 function Hero({
   totals,
+  t,
 }: {
   totals: { events24h: number; events7d: number; productsCount: number; alertsFiring: number }
+  t: DashboardStrings
 }) {
   return (
     <section className="mb-10">
@@ -163,17 +172,16 @@ function Hero({
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border-soft bg-bg-elev-1 px-3 py-1">
             <IconSparkle size={12} className="text-accent-from" />
             <span className="text-[11px] uppercase tracking-widest text-text-secondary">
-              Live Quality Dashboard · v0.1 alpha
+              {t.home.heroBadge}
             </span>
           </div>
           <h1 className="text-[44px] font-semibold leading-[1.05] tracking-tight md:text-[56px]">
-            让每一个 AI 产品
+            {t.home.heroTitleA}
             <br />
-            <span className="sl-gradient-text">自己说出</span> 它哪里错了
+            <span className="sl-gradient-text">{t.home.heroTitleAccent}</span> {t.home.heroTitleB}
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-text-secondary">
-            一处「质检台」给所有 AI 产品共用——SDK 一行接入，差评自动归类，
-            Prompt 改动跑回归，异常实时告警。Open source, MIT-licensed.
+            {t.home.heroBody}
           </p>
         </div>
 
@@ -183,7 +191,7 @@ function Hero({
             target="_blank"
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2.5 text-sm font-medium text-bg-base shadow-lg shadow-accent-from/20 transition hover:shadow-accent-from/30"
           >
-            集成新产品
+            {t.home.integrateProduct}
             <IconArrowRight size={14} />
           </Link>
           <Link
@@ -191,7 +199,7 @@ function Hero({
             target="_blank"
             className="inline-flex items-center gap-2 rounded-xl border border-border-soft bg-bg-elev-1 px-4 py-2.5 text-sm text-text-secondary hover:border-border"
           >
-            查看文档
+            {t.home.viewDocs}
           </Link>
         </div>
       </div>
@@ -199,28 +207,28 @@ function Hero({
       <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiCard
           icon={<IconMessage size={14} />}
-          label="24h 事件"
+          label={t.home.events24h}
           value={totals.events24h.toLocaleString()}
           delta={null}
           accent="from-accent-from/15 to-transparent"
         />
         <KpiCard
           icon={<IconActivity size={14} />}
-          label="7d 事件"
+          label={t.home.events7d}
           value={totals.events7d.toLocaleString()}
           delta={null}
           accent="from-indigo-500/15 to-transparent"
         />
         <KpiCard
           icon={<IconRobot size={14} />}
-          label="接入产品"
+          label={t.home.connectedProducts}
           value={totals.productsCount.toString()}
           delta={null}
           accent="from-teal-500/15 to-transparent"
         />
         <KpiCard
           icon={<IconAlert size={14} />}
-          label="正在告警"
+          label={t.home.firingAlerts}
           value={totals.alertsFiring.toString()}
           delta={null}
           accent={
@@ -282,7 +290,15 @@ function KpiCard({
 // Spotlight: most recent bad case (the demo "Aha" moment)
 // ============================================================================
 
-function SpotlightStrip({ spotlight }: { spotlight: EventSummary | null }) {
+function SpotlightStrip({
+  spotlight,
+  t,
+  locale,
+}: {
+  spotlight: EventSummary | null
+  t: DashboardStrings
+  locale: Locale
+}) {
   if (!spotlight) return null
   const isBad = (spotlight.overallScore ?? 5) <= 3 || spotlight.tags.includes("hallucination")
 
@@ -320,14 +336,14 @@ function SpotlightStrip({ spotlight }: { spotlight: EventSummary | null }) {
                 }`}
               >
                 {isBad ? <IconAlert size={11} /> : <IconCheck size={11} />}
-                {isBad ? "Quality Loop 抓到" : "近期最佳"}
+                {isBad ? t.home.spotlightBad : t.home.spotlightGood}
               </span>
               <span className="sl-mono text-[11px] text-text-tertiary">
                 {spotlight.productId}
               </span>
               <span className="text-[11px] text-text-tertiary">·</span>
               <span className="sl-mono text-[11px] text-text-tertiary">
-                {new Date(spotlight.createdAt).toLocaleString("zh-CN", { hour12: false })}
+                {new Date(spotlight.createdAt).toLocaleString(dateLocale(locale), { hour12: false })}
               </span>
               {spotlight.tags.length > 0 && (
                 <>
@@ -342,23 +358,23 @@ function SpotlightStrip({ spotlight }: { spotlight: EventSummary | null }) {
             </div>
 
             <h3 className="text-[17px] font-medium tracking-tight text-text-primary">
-              {spotlight.inputMessage ?? "(empty input)"}
+              {spotlight.inputMessage ?? t.common.emptyInput}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">
               <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded bg-bg-elev-3 text-[10px] text-text-tertiary">
                 AI
               </span>
-              {spotlight.outputMessage ?? "(empty output)"}
+              {spotlight.outputMessage ?? t.common.emptyOutput}
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 md:flex-col md:items-end">
-            <ScoreChip score={spotlight.overallScore} large />
+            <ScoreChip score={spotlight.overallScore} large t={t} />
             <Link
               href={`/dashboard/events/${spotlight.id}`}
               className="inline-flex items-center gap-1 rounded-lg border border-border-soft bg-bg-elev-2 px-3 py-1.5 text-xs text-text-secondary hover:border-border hover:text-text-primary"
             >
-              查看根因
+              {t.home.rootCause}
               <IconArrowRight size={11} />
             </Link>
           </div>
@@ -401,11 +417,11 @@ function SectionTitle({
 // Products grid
 // ============================================================================
 
-function ProductsGrid({ products }: { products: ProductHealth[] }) {
+function ProductsGrid({ products, t }: { products: ProductHealth[]; t: DashboardStrings }) {
   if (products.length === 0) {
     return (
       <div className="sl-card sl-dots p-12 text-center text-sm text-text-secondary">
-        还没接入任何产品。
+        {t.home.noProducts}
         <br />
         <code className="sl-mono mt-2 inline-block rounded bg-bg-elev-2 px-2 py-1 text-xs">
           POST /admin/products
@@ -417,14 +433,14 @@ function ProductsGrid({ products }: { products: ProductHealth[] }) {
     <div className="mb-12 grid grid-cols-1 gap-4 md:grid-cols-2">
       {products.map((p, i) => (
         <div key={p.productId} className="sl-fade-in" style={{ animationDelay: `${300 + i * 80}ms` }}>
-          <ProductCard p={p} />
+          <ProductCard p={p} t={t} />
         </div>
       ))}
     </div>
   )
 }
 
-function ProductCard({ p }: { p: ProductHealth }) {
+function ProductCard({ p, t }: { p: ProductHealth; t: DashboardStrings }) {
   const seed = p.productId
     .split("")
     .reduce((s, ch) => s + ch.charCodeAt(0), 0)
@@ -453,12 +469,12 @@ function ProductCard({ p }: { p: ProductHealth }) {
             <div className="flex-1">
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-semibold tabular-nums">{p.eventCount24h}</span>
-                <span className="text-[11px] text-text-tertiary">events / 24h</span>
+                <span className="text-[11px] text-text-tertiary">{t.home.eventsPer24h}</span>
               </div>
               <div className="mt-2">
                 <Sparkline values={fakeSeries} gradientFrom={sparkFrom} gradientTo={sparkTo} width={200} height={36} />
               </div>
-              <p className="mt-1 text-[10px] uppercase tracking-wider text-text-tertiary">7d activity</p>
+              <p className="mt-1 text-[10px] uppercase tracking-wider text-text-tertiary">{t.home.activity7d}</p>
             </div>
           </div>
         </div>
@@ -471,19 +487,19 @@ function ProductCard({ p }: { p: ProductHealth }) {
       <div className="mt-4 grid grid-cols-3 gap-3">
         <Metric
           icon={<IconThumbsDown size={11} />}
-          label="差评率"
+          label={t.home.thumbsDownRate}
           value={`${(p.thumbsDownRate24h * 100).toFixed(0)}%`}
           tone={p.thumbsDownRate24h > 0.1 ? "warn" : undefined}
         />
         <Metric
           icon={<IconBrain size={11} />}
-          label="幻觉"
+          label={t.home.hallucination}
           value={p.hallucinationCount24h.toString()}
           tone={p.hallucinationCount24h > 0 ? "warn" : undefined}
         />
         <Metric
           icon={<IconHeart size={11} />}
-          label="平均分"
+          label={t.home.averageScore}
           value={p.avgOverall !== null ? p.avgOverall.toFixed(2) : "—"}
         />
       </div>
@@ -540,10 +556,18 @@ function Metric({
 // Event table
 // ============================================================================
 
-function EventTable({ events }: { events: EventSummary[] }) {
+function EventTable({
+  events,
+  t,
+  locale,
+}: {
+  events: EventSummary[]
+  t: DashboardStrings
+  locale: Locale
+}) {
   if (events.length === 0) {
     return (
-      <div className="sl-card sl-dots p-12 text-center text-sm text-text-secondary">还没有事件</div>
+      <div className="sl-card sl-dots p-12 text-center text-sm text-text-secondary">{t.home.noEvents}</div>
     )
   }
   return (
@@ -551,12 +575,12 @@ function EventTable({ events }: { events: EventSummary[] }) {
       <table className="w-full text-sm">
         <thead className="border-b border-border-soft bg-bg-elev-2/40 text-left text-[10px] font-medium uppercase tracking-[0.18em] text-text-tertiary">
           <tr>
-            <th className="px-5 py-3">时间</th>
-            <th className="px-5 py-3">产品</th>
-            <th className="px-5 py-3">用户输入</th>
-            <th className="px-5 py-3">评分</th>
-            <th className="px-5 py-3">Tags</th>
-            <th className="px-5 py-3">反馈</th>
+            <th className="px-5 py-3">{t.home.time}</th>
+            <th className="px-5 py-3">{t.home.product}</th>
+            <th className="px-5 py-3">{t.home.userInput}</th>
+            <th className="px-5 py-3">{t.home.score}</th>
+            <th className="px-5 py-3">{t.home.tags}</th>
+            <th className="px-5 py-3">{t.home.feedback}</th>
             <th className="px-5 py-3" />
           </tr>
         </thead>
@@ -571,7 +595,7 @@ function EventTable({ events }: { events: EventSummary[] }) {
               <td className="px-5 py-3.5 align-top">
                 <div className="inline-flex items-center gap-1.5 text-[11px] text-text-tertiary whitespace-nowrap tabular-nums">
                   <IconClock size={10} />
-                  {new Date(e.createdAt).toLocaleString("zh-CN", { hour12: false })}
+                  {new Date(e.createdAt).toLocaleString(dateLocale(locale), { hour12: false })}
                 </div>
               </td>
               <td className="px-5 py-3.5 align-top">
@@ -596,7 +620,7 @@ function EventTable({ events }: { events: EventSummary[] }) {
                 </Link>
               </td>
               <td className="px-5 py-3.5 align-top">
-                <ScoreChip score={e.overallScore} />
+                <ScoreChip score={e.overallScore} t={t} />
               </td>
               <td className="px-5 py-3.5 align-top">
                 <div className="flex flex-wrap gap-1">
@@ -615,7 +639,7 @@ function EventTable({ events }: { events: EventSummary[] }) {
                   href={`/dashboard/events/${e.id}`}
                   className="inline-flex items-center gap-1 rounded-md border border-border-soft bg-bg-elev-2 px-2 py-1 text-[10px] text-text-tertiary opacity-0 transition group-hover:opacity-100 hover:border-border hover:text-text-primary"
                 >
-                  详情
+                  {t.common.details}
                   <IconArrowRight size={9} />
                 </Link>
               </td>
@@ -627,11 +651,19 @@ function EventTable({ events }: { events: EventSummary[] }) {
   )
 }
 
-function ScoreChip({ score, large = false }: { score: number | null; large?: boolean }) {
+function ScoreChip({
+  score,
+  large = false,
+  t,
+}: {
+  score: number | null
+  large?: boolean
+  t?: DashboardStrings
+}) {
   if (score === null) {
     return (
       <span className={`sl-pill border-border-soft bg-bg-elev-2 text-text-tertiary ${large ? "text-xs" : ""}`}>
-        未评
+        {t ? t.home.unjudged : "—"}
       </span>
     )
   }
@@ -680,13 +712,13 @@ function Tag({ t }: { t: string }) {
 // Footer
 // ============================================================================
 
-function Footer() {
+function Footer({ t }: { t: DashboardStrings }) {
   return (
     <footer className="border-t border-border-soft py-8">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 text-[11px] text-text-tertiary">
         <div className="flex items-center gap-2">
           <BrandMark size={16} />
-          <span>SmartLoop · Open-source AI quality platform · MIT licensed</span>
+          <span>{t.common.footerLong}</span>
         </div>
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
@@ -694,7 +726,7 @@ function Footer() {
               <span className="sl-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
-            All systems operational
+            {t.common.operational}
           </span>
           <span className="sl-mono">{new Date().toISOString().slice(0, 10)}</span>
         </div>

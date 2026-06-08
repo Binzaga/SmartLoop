@@ -1,5 +1,8 @@
 import { adminFetch } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
+import { replaceVars } from "@/lib/dashboard-i18n"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { AlertConfigPanel, type Channel, type Rule } from "@/components/alerts/AlertConfigPanel"
@@ -8,6 +11,7 @@ export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export default async function ProductAlertsPage(props: { params: Promise<{ id: string }> }) {
+  const { locale, t } = await getDashboardI18n()
   const { id } = await props.params
   let channels: Channel[] = []
   let rules: Rule[] = []
@@ -49,29 +53,39 @@ export default async function ProductAlertsPage(props: { params: Promise<{ id: s
               {productName}
             </Link>
             <span className="text-text-quaternary">/</span>
-            <span className="text-sm text-text-secondary">告警</span>
+            <span className="text-sm text-text-secondary">{t.alerts.nav}</span>
           </div>
-          <Link
-            href="/dashboard/alerts"
-            className="text-sm text-text-secondary hover:text-text-primary"
-          >
-            全局告警 →
-          </Link>
+          <div className="flex items-center gap-2">
+            <LanguageSwitch locale={locale} />
+            <Link
+              href="/dashboard/alerts"
+              className="text-sm text-text-secondary hover:text-text-primary"
+            >
+              {t.alerts.globalAlerts}
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-4xl px-6 pb-20 pt-8">
         <section className="mb-8">
           <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-accent-from">
-            Alerting
+            {t.alerts.eyebrow}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">告警配置</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.alerts.configTitle}</h1>
           <p className="mt-2 max-w-2xl text-sm text-text-secondary">
-            为「{productName}」配置通知通道和告警规则。规则命中时，会推送到所关联的通道。
+            {replaceVars(t.alerts.configSubtitle, { productName })}
           </p>
         </section>
 
-        <AlertConfigPanel productId={id} channels={channels} rules={rules} />
+        <AlertConfigPanel
+          productId={id}
+          channels={channels}
+          rules={rules}
+          t={t.alertPanel}
+          ruleTypes={t.alerts.ruleTypes}
+          locale={locale}
+        />
       </main>
     </>
   )

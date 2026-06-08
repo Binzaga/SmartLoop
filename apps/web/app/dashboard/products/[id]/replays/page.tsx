@@ -1,6 +1,9 @@
 import { adminFetch } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { IconArrowRight, IconClock, IconBolt } from "@/components/icons"
+import { dateLocale, type DashboardStrings } from "@/lib/dashboard-i18n"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 
@@ -27,6 +30,7 @@ interface ReplayListRun {
 }
 
 export default async function ReplaysList(props: { params: Promise<{ id: string }> }) {
+  const { locale, t } = await getDashboardI18n()
   const { id } = await props.params
   let runs: ReplayListRun[] = []
   let productName = id
@@ -63,42 +67,44 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
               {productName}
             </Link>
             <span className="text-text-quaternary">/</span>
-            <span className="text-sm text-text-secondary">Replays</span>
+            <span className="text-sm text-text-secondary">{t.common.replays}</span>
           </div>
-          <Link
-            href={`/dashboard/products/${id}/replays/new?source=recent`}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-4 py-2 text-sm font-medium text-bg-base"
-          >
-            <IconBolt size={12} />
-            New replay
-          </Link>
+          <div className="flex items-center gap-2">
+            <LanguageSwitch locale={locale} />
+            <Link
+              href={`/dashboard/products/${id}/replays/new?source=recent`}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-4 py-2 text-sm font-medium text-bg-base"
+            >
+              <IconBolt size={12} />
+              {t.replayList.newReplay}
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-6 pb-20 pt-8">
         <section className="mb-8">
           <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-accent-from">
-            Replay sandbox
+            {t.replayList.eyebrow}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">Replay runs</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.replayList.title}</h1>
           <p className="mt-2 max-w-2xl text-sm text-text-secondary">
-            Test a new prompt against historical bad cases. See exactly which events improve,
-            regress, or stay the same before you ship the change.
+            {t.replayList.subtitle}
           </p>
         </section>
 
         {runs.length === 0 ? (
           <div className="sl-card sl-dots p-12 text-center">
-            <p className="mb-2 text-sm text-text-secondary">No replay runs yet.</p>
+            <p className="mb-2 text-sm text-text-secondary">{t.replayList.emptyTitle}</p>
             <p className="mb-6 text-[12px] text-text-tertiary">
-              Start one from a cluster you want to fix, or against the last 24h of bad cases.
+              {t.replayList.emptyBody}
             </p>
             <Link
               href={`/dashboard/products/${id}/replays/new?source=recent`}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2 text-sm font-medium text-bg-base"
             >
               <IconBolt size={12} />
-              Start your first replay
+              {t.replayList.firstReplay}
             </Link>
           </div>
         ) : (
@@ -106,12 +112,12 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
             <table className="w-full text-sm">
               <thead className="border-b border-border-soft bg-bg-elev-2/40 text-left text-[10px] uppercase tracking-[0.18em] text-text-tertiary">
                 <tr>
-                  <th className="px-5 py-3 font-medium">Name</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium">Events</th>
-                  <th className="px-5 py-3 font-medium">Pass rate</th>
-                  <th className="px-5 py-3 font-medium">Δ</th>
-                  <th className="px-5 py-3 font-medium">Started</th>
+                  <th className="px-5 py-3 font-medium">{t.replayList.name}</th>
+                  <th className="px-5 py-3 font-medium">{t.replayList.status}</th>
+                  <th className="px-5 py-3 font-medium">{t.replayList.events}</th>
+                  <th className="px-5 py-3 font-medium">{t.replayList.passRate}</th>
+                  <th className="px-5 py-3 font-medium">{t.replayList.delta}</th>
+                  <th className="px-5 py-3 font-medium">{t.replayList.started}</th>
                   <th className="px-5 py-3 font-medium"></th>
                 </tr>
               </thead>
@@ -130,7 +136,7 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
                       </Link>
                     </td>
                     <td className="px-5 py-3.5 align-top">
-                      <StatusPill status={r.status} />
+                      <StatusPill status={r.status} t={t} />
                     </td>
                     <td className="px-5 py-3.5 align-top text-[12px] tabular-nums">
                       {r.completedEvents}/{r.totalEvents}
@@ -166,7 +172,7 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
                     <td className="px-5 py-3.5 align-top text-[11px] text-text-tertiary tabular-nums">
                       <div className="inline-flex items-center gap-1">
                         <IconClock size={10} />
-                        {new Date(r.createdAt).toLocaleString("zh-CN", { hour12: false })}
+                        {new Date(r.createdAt).toLocaleString(dateLocale(locale), { hour12: false })}
                       </div>
                     </td>
                     <td className="px-5 py-3.5 align-top">
@@ -174,7 +180,7 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
                         href={`/dashboard/replays/${r.id}`}
                         className="inline-flex items-center gap-1 text-[11px] text-text-tertiary opacity-0 transition group-hover:opacity-100 hover:text-text-primary"
                       >
-                        Open <IconArrowRight size={10} />
+                        {t.replayList.open} <IconArrowRight size={10} />
                       </Link>
                     </td>
                   </tr>
@@ -185,19 +191,19 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
         )}
       </main>
       <footer className="border-t border-border-soft py-6 text-center text-[11px] text-text-tertiary">
-        SmartLoop · MIT licensed
+        {t.common.footer}
       </footer>
     </>
   )
 }
 
-function StatusPill({ status }: { status: ReplayListRun["status"] }) {
+function StatusPill({ status, t }: { status: ReplayListRun["status"]; t: DashboardStrings }) {
   const map: Record<ReplayListRun["status"], { label: string; tone: string }> = {
-    queued: { label: "Queued", tone: "border-text-tertiary/30 bg-text-tertiary/10 text-text-secondary" },
-    running: { label: "Running", tone: "border-accent-from/30 bg-accent-from/10 text-accent-from" },
-    completed: { label: "Done", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
-    failed: { label: "Failed", tone: "border-red-500/30 bg-red-500/10 text-red-300" },
-    cancelled: { label: "Cancelled", tone: "border-amber-500/30 bg-amber-500/10 text-amber-300" },
+    queued: { label: t.replayDetail.status.queued, tone: "border-text-tertiary/30 bg-text-tertiary/10 text-text-secondary" },
+    running: { label: t.replayDetail.status.running, tone: "border-accent-from/30 bg-accent-from/10 text-accent-from" },
+    completed: { label: t.replayDetail.status.done, tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
+    failed: { label: t.replayDetail.status.failed, tone: "border-red-500/30 bg-red-500/10 text-red-300" },
+    cancelled: { label: t.replayDetail.status.cancelled, tone: "border-amber-500/30 bg-amber-500/10 text-amber-300" },
   }
   const m = map[status]
   return (

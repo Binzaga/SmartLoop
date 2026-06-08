@@ -1,6 +1,8 @@
 import { adminFetch } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { ReplayForm } from "@/components/replay/ReplayForm"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 
@@ -15,6 +17,7 @@ export default async function NewReplayPage(props: {
   params: Promise<{ id: string }>
   searchParams: Promise<{ source?: string; clusterId?: string; clusterName?: string; name?: string }>
 }) {
+  const { locale, t } = await getDashboardI18n()
   const { id } = await props.params
   const sp = await props.searchParams
 
@@ -52,24 +55,26 @@ export default async function NewReplayPage(props: {
               {data.product.name}
             </Link>
             <span className="text-text-quaternary">/</span>
-            <span className="text-sm text-text-secondary">New replay</span>
+            <span className="text-sm text-text-secondary">{t.replayNew.nav}</span>
           </div>
-          <Link
-            href={`/dashboard/products/${id}/replays`}
-            className="text-xs text-text-tertiary hover:text-text-primary"
-          >
-            ← All replays
-          </Link>
+          <div className="flex items-center gap-2">
+            <LanguageSwitch locale={locale} />
+            <Link
+              href={`/dashboard/products/${id}/replays`}
+              className="text-xs text-text-tertiary hover:text-text-primary"
+            >
+              {t.common.allReplays}
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-10">
         <div className="mb-8">
-          <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-accent-from">Replay sandbox</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Test a new prompt</h1>
+          <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-accent-from">{t.replayList.eyebrow}</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.replayNew.title}</h1>
           <p className="mt-2 text-sm text-text-secondary">
-            We'll re-run a set of historical events through your new prompt + the chosen model,
-            re-score the outputs, and show you a side-by-side comparison.
+            {t.replayNew.subtitle}
           </p>
         </div>
 
@@ -82,11 +87,12 @@ export default async function NewReplayPage(props: {
               clusterId: sp.clusterId,
               clusterName,
             }}
+            t={t.replayForm}
           />
         </div>
 
         <p className="mt-6 text-center text-[11px] text-text-tertiary">
-          Each replay event costs ~1 generation + 1 judge call. Be reasonable with batch sizes.
+          {t.replayNew.costHint}
         </p>
       </main>
     </>

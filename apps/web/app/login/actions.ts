@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getDashboardLocale } from "@/lib/dashboard-i18n-server"
 
 const API_URL = process.env.SMARTLOOP_API_URL ?? "http://127.0.0.1:8088"
 
@@ -20,6 +21,19 @@ export async function authAction(
   _prev: AuthState | undefined,
   formData: FormData,
 ): Promise<AuthState> {
+  const locale = await getDashboardLocale()
+  const messages =
+    locale === "zh"
+      ? {
+          required: "邮箱和密码必填。",
+          network: "网络错误",
+          failed: "认证失败",
+        }
+      : {
+          required: "Email and password are required.",
+          network: "Network error",
+          failed: "Auth failed",
+        }
   const mode = formData.get("mode")?.toString() === "signup" ? "signup" : "login"
   const email = formData.get("email")?.toString().trim().toLowerCase()
   const password = formData.get("password")?.toString()
@@ -27,7 +41,7 @@ export async function authAction(
   const next = formData.get("next")?.toString() || "/dashboard"
 
   if (!email || !password) {
-    return { error: "Email and password are required." }
+    return { error: messages.required }
   }
 
   const endpoint = mode === "signup" ? "/auth/signup" : "/auth/login"
@@ -41,12 +55,12 @@ export async function authAction(
       body: JSON.stringify(body),
     })
   } catch (err) {
-    return { error: `Network error: ${(err as Error).message}` }
+    return { error: `${messages.network}: ${(err as Error).message}` }
   }
 
   const data: any = await res.json().catch(() => ({}))
   if (!res.ok) {
-    return { error: data.error ?? `Auth failed (HTTP ${res.status})` }
+    return { error: data.error ?? `${messages.failed} (HTTP ${res.status})` }
   }
 
   // Extract the session token from the API's Set-Cookie header and

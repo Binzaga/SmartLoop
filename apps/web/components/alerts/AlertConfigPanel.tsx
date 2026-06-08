@@ -13,6 +13,9 @@ import {
   deleteRule,
   type RuleCondition,
 } from "@/app/dashboard/products/[id]/alerts/actions"
+import type { DashboardStrings } from "@/lib/dashboard-i18n"
+import { dateLocale, replaceVars } from "@/lib/dashboard-i18n"
+import type { Locale } from "@/lib/i18n"
 
 export interface Channel {
   id: string
@@ -32,23 +35,31 @@ export interface Rule {
   lastTriggeredAt: string | null
 }
 
-const RULE_TYPES: Record<RuleCondition["type"], string> = {
-  cluster_spike: "差评簇飙升",
-  thumbs_down_rate: "差评率过高",
-  low_score: "平均分下跌",
-  error_rate: "错误率过高",
-}
-
-function ruleSummary(c: RuleCondition): string {
+function ruleSummary(c: RuleCondition, t: DashboardStrings["alertPanel"]): string {
   switch (c.type) {
     case "cluster_spike":
-      return `24h 簇事件 ≥ ${c.multiplier}× 日均（≥ ${c.min24h} 条）`
+      return replaceVars(t.summaries.cluster_spike, {
+        multiplier: c.multiplier,
+        min24h: c.min24h,
+      })
     case "thumbs_down_rate":
-      return `👎率 > ${(c.threshold * 100).toFixed(0)}% / ${c.windowHours}h（≥ ${c.minEvents} 条）`
+      return replaceVars(t.summaries.thumbs_down_rate, {
+        threshold: (c.threshold * 100).toFixed(0),
+        windowHours: c.windowHours,
+        minEvents: c.minEvents,
+      })
     case "low_score":
-      return `平均分 < ${c.threshold} / ${c.windowHours}h（≥ ${c.minEvents} 条）`
+      return replaceVars(t.summaries.low_score, {
+        threshold: c.threshold,
+        windowHours: c.windowHours,
+        minEvents: c.minEvents,
+      })
     case "error_rate":
-      return `错误率 > ${(c.threshold * 100).toFixed(0)}% / ${c.windowHours}h（≥ ${c.minEvents} 条）`
+      return replaceVars(t.summaries.error_rate, {
+        threshold: (c.threshold * 100).toFixed(0),
+        windowHours: c.windowHours,
+        minEvents: c.minEvents,
+      })
   }
 }
 
@@ -68,10 +79,16 @@ export function AlertConfigPanel({
   productId,
   channels,
   rules,
+  t,
+  ruleTypes,
+  locale,
 }: {
   productId: string
   channels: Channel[]
   rules: Rule[]
+  t: DashboardStrings["alertPanel"]
+  ruleTypes: DashboardStrings["alerts"]["ruleTypes"]
+  locale: Locale
 }) {
   const router = useRouter()
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null)
@@ -100,6 +117,7 @@ export function AlertConfigPanel({
         channels={channels}
         onChange={() => router.refresh()}
         flash={flash}
+        t={t}
       />
       <RulesSection
         productId={productId}
@@ -107,6 +125,9 @@ export function AlertConfigPanel({
         channels={channels}
         onChange={() => router.refresh()}
         flash={flash}
+        t={t}
+        ruleTypes={ruleTypes}
+        locale={locale}
       />
     </div>
   )
@@ -119,11 +140,13 @@ function ChannelsSection({
   channels,
   onChange,
   flash,
+  t,
 }: {
   productId: string
   channels: Channel[]
   onChange: () => void
   flash: (ok: boolean, msg: string) => void
+  t: DashboardStrings["alertPanel"]
 }) {
   const [adding, setAdding] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -131,32 +154,37 @@ function ChannelsSection({
   const toggle = (ch: Channel) =>
     startTransition(async () => {
       const r = await updateChannel(productId, ch.id, { enabled: !ch.enabled })
-      if (!r.ok) flash(false, r.error ?? "更新失败")
+      if (!r.ok) flash(false, r.error ?? t.updateFailed)
       onChange()
     })
 
   const remove = (ch: Channel) =>
     startTransition(async () => {
       const r = await deleteChannel(productId, ch.id)
-      if (!r.ok) flash(false, r.error ?? "删除失败")
-      else flash(true, "通道已删除")
+      if (!r.ok) flash(false, r.error ?? t.deleteFailed)
+      else flash(true, t.channelDeleted)
       onChange()
     })
 
   const test = (ch: Channel) =>
     startTransition(async () => {
       const r = await testChannel(ch.id)
-      flash(r.ok, r.ok ? `已发送测试消息到「${ch.name}」` : `测试失败：${r.error}`)
+      flash(
+        r.ok,
+        r.ok
+          ? replaceVars(t.testSent, { name: ch.name })
+          : replaceVars(t.testFailed, { error: r.error ?? "" }),
+      )
     })
 
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <IconBolt size={16} /> 通知通道
+          <IconBolt size={16} /> {t.channelsTitle}
         </h2>
         <button className={btnGhost} onClick={() => setAdding((v) => !v)}>
-          {adding ? "取消" : "+ 添加通道"}
+          {adding ? t.cancel : t.addChannel}
         </button>
       </div>
 
@@ -168,12 +196,13 @@ function ChannelsSection({
             flash(ok, msg)
             onChange()
           }}
+          t={t}
         />
       )}
 
       {channels.length === 0 && !adding ? (
         <p className="rounded-lg border border-dashed border-border-soft px-4 py-6 text-center text-sm text-text-tertiary">
-          还没有通知通道。添加一个钉钉或通用 webhook，告警触发时会推送到这里。
+          {t.noChannels}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -186,11 +215,11 @@ function ChannelsSection({
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{ch.name}</span>
                   <span className="rounded bg-bg-elev-3 px-1.5 py-0.5 text-[11px] text-text-tertiary">
-                    {ch.type === "dingtalk" ? "钉钉" : "通用 webhook"}
+                    {ch.type === "dingtalk" ? t.dingtalk : t.genericWebhook}
                   </span>
                   {!ch.enabled && (
                     <span className="rounded bg-bg-elev-3 px-1.5 py-0.5 text-[11px] text-text-quaternary">
-                      已禁用
+                      {t.disabled}
                     </span>
                   )}
                 </div>
@@ -200,17 +229,17 @@ function ChannelsSection({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button className={btnGhost} disabled={pending} onClick={() => test(ch)}>
-                  测试发送
+                  {t.testSend}
                 </button>
                 <button className={btnGhost} disabled={pending} onClick={() => toggle(ch)}>
-                  {ch.enabled ? "禁用" : "启用"}
+                  {ch.enabled ? t.disable : t.enable}
                 </button>
                 <button
                   className={`${btnGhost} text-red-300`}
                   disabled={pending}
                   onClick={() => remove(ch)}
                 >
-                  删除
+                  {t.delete}
                 </button>
               </div>
             </li>
@@ -224,9 +253,11 @@ function ChannelsSection({
 function ChannelForm({
   productId,
   onDone,
+  t,
 }: {
   productId: string
   onDone: (ok: boolean, msg: string) => void
+  t: DashboardStrings["alertPanel"]
 }) {
   const [type, setType] = useState<"dingtalk" | "generic">("dingtalk")
   const [name, setName] = useState("")
@@ -243,7 +274,10 @@ function ChannelForm({
         url: url.trim(),
         secret: type === "dingtalk" && secret ? secret : null,
       })
-      onDone(r.ok, r.ok ? "通道已添加" : `添加失败：${r.error}`)
+      onDone(
+        r.ok,
+        r.ok ? t.channelAdded : replaceVars(t.addFailed, { error: r.error ?? "" }),
+      )
     })
   }
 
@@ -251,22 +285,22 @@ function ChannelForm({
     <form onSubmit={submit} className="mb-4 space-y-3 rounded-lg border border-border-soft bg-bg-elev-2/40 p-4">
       <div className="flex gap-3">
         <select value={type} onChange={(e) => setType(e.target.value as any)} className={inputCls}>
-          <option value="dingtalk">钉钉机器人</option>
-          <option value="generic">通用 webhook</option>
+          <option value="dingtalk">{t.dingtalkRobot}</option>
+          <option value="generic">{t.genericWebhook}</option>
         </select>
-        <input className={inputCls} placeholder="通道名称，如「运维群」" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input className={inputCls} placeholder={t.channelNamePlaceholder} value={name} onChange={(e) => setName(e.target.value)} required />
       </div>
       <input className={inputCls} placeholder="Webhook URL" value={url} onChange={(e) => setUrl(e.target.value)} required />
       {type === "dingtalk" && (
         <input
           className={inputCls}
-          placeholder="加签 secret（可选，钉钉「加签」安全设置时填）"
+          placeholder={t.secretPlaceholder}
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
         />
       )}
       <button type="submit" className={btnPrimary} disabled={pending}>
-        {pending ? "保存中…" : "保存通道"}
+        {pending ? t.saving : t.saveChannel}
       </button>
     </form>
   )
@@ -280,12 +314,18 @@ function RulesSection({
   channels,
   onChange,
   flash,
+  t,
+  ruleTypes,
+  locale,
 }: {
   productId: string
   rules: Rule[]
   channels: Channel[]
   onChange: () => void
   flash: (ok: boolean, msg: string) => void
+  t: DashboardStrings["alertPanel"]
+  ruleTypes: DashboardStrings["alerts"]["ruleTypes"]
+  locale: Locale
 }) {
   const [adding, setAdding] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -293,15 +333,15 @@ function RulesSection({
   const toggle = (r: Rule) =>
     startTransition(async () => {
       const res = await updateRule(productId, r.id, { enabled: !r.enabled })
-      if (!res.ok) flash(false, res.error ?? "更新失败")
+      if (!res.ok) flash(false, res.error ?? t.updateFailed)
       onChange()
     })
 
   const remove = (r: Rule) =>
     startTransition(async () => {
       const res = await deleteRule(productId, r.id)
-      if (!res.ok) flash(false, res.error ?? "删除失败")
-      else flash(true, "规则已删除")
+      if (!res.ok) flash(false, res.error ?? t.deleteFailed)
+      else flash(true, t.ruleDeleted)
       onChange()
     })
 
@@ -309,10 +349,10 @@ function RulesSection({
     <section>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <IconAlert size={16} /> 告警规则
+          <IconAlert size={16} /> {t.rulesTitle}
         </h2>
         <button className={btnGhost} onClick={() => setAdding((v) => !v)}>
-          {adding ? "取消" : "+ 添加规则"}
+          {adding ? t.cancel : t.addRule}
         </button>
       </div>
 
@@ -323,16 +363,21 @@ function RulesSection({
             startTransition(async () => {
               const res = await createRule(productId, data)
               setAdding(false)
-              flash(res.ok, res.ok ? "规则已添加" : `添加失败：${res.error}`)
+              flash(
+                res.ok,
+                res.ok ? t.ruleAdded : replaceVars(t.addFailed, { error: res.error ?? "" }),
+              )
               onChange()
             })
           }
+          t={t}
+          ruleTypes={ruleTypes}
         />
       )}
 
       {rules.length === 0 && !adding ? (
         <p className="rounded-lg border border-dashed border-border-soft px-4 py-6 text-center text-sm text-text-tertiary">
-          还没有告警规则。
+          {t.noRules}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -345,34 +390,34 @@ function RulesSection({
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{r.name}</span>
                   <span className="rounded bg-bg-elev-3 px-1.5 py-0.5 text-[11px] text-text-tertiary">
-                    {RULE_TYPES[r.condition.type]}
+                    {ruleTypes[r.condition.type]}
                   </span>
                   {!r.enabled && (
                     <span className="rounded bg-bg-elev-3 px-1.5 py-0.5 text-[11px] text-text-quaternary">
-                      已禁用
+                      {t.disabled}
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 text-xs text-text-tertiary">{ruleSummary(r.condition)}</div>
+                <div className="mt-0.5 text-xs text-text-tertiary">{ruleSummary(r.condition, t)}</div>
                 <div className="mt-0.5 flex items-center gap-3 text-[11px] text-text-quaternary">
-                  <span>{r.channels.length} 个通道</span>
+                  <span>{replaceVars(t.channelsCount, { count: r.channels.length })}</span>
                   {r.lastTriggeredAt && (
                     <span className="flex items-center gap-1">
-                      <IconClock size={11} /> 上次触发 {new Date(r.lastTriggeredAt).toLocaleString("zh-CN")}
+                      <IconClock size={11} /> {t.lastTriggered} {new Date(r.lastTriggeredAt).toLocaleString(dateLocale(locale))}
                     </span>
                   )}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button className={btnGhost} disabled={pending} onClick={() => toggle(r)}>
-                  {r.enabled ? "禁用" : "启用"}
+                  {r.enabled ? t.disable : t.enable}
                 </button>
                 <button
                   className={`${btnGhost} text-red-300`}
                   disabled={pending}
                   onClick={() => remove(r)}
                 >
-                  删除
+                  {t.delete}
                 </button>
               </div>
             </li>
@@ -393,6 +438,8 @@ const RULE_DEFAULTS: Record<RuleCondition["type"], RuleCondition> = {
 function RuleForm({
   channels,
   onSubmit,
+  t,
+  ruleTypes,
 }: {
   channels: Channel[]
   onSubmit: (data: {
@@ -401,6 +448,8 @@ function RuleForm({
     channels: string[]
     enabled: boolean
   }) => void
+  t: DashboardStrings["alertPanel"]
+  ruleTypes: DashboardStrings["alerts"]["ruleTypes"]
 }) {
   const [name, setName] = useState("")
   const [type, setType] = useState<RuleCondition["type"]>("thumbs_down_rate")
@@ -429,37 +478,37 @@ function RuleForm({
     <form onSubmit={submit} className="mb-4 space-y-3 rounded-lg border border-border-soft bg-bg-elev-2/40 p-4">
       <div className="flex gap-3">
         <select value={type} onChange={(e) => changeType(e.target.value as RuleCondition["type"])} className={inputCls}>
-          {Object.entries(RULE_TYPES).map(([k, label]) => (
+          {Object.entries(ruleTypes).map(([k, label]) => (
             <option key={k} value={k}>{label}</option>
           ))}
         </select>
-        <input className={inputCls} placeholder="规则名称" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input className={inputCls} placeholder={t.ruleNamePlaceholder} value={name} onChange={(e) => setName(e.target.value)} required />
       </div>
 
       <div className="grid grid-cols-3 gap-3">
         {type === "cluster_spike" ? (
           <>
-            <NumField label="倍数" value={(cond as any).multiplier} step={0.1} onChange={(v) => setField("multiplier", v)} />
-            <NumField label="24h 最少事件" value={(cond as any).min24h} onChange={(v) => setField("min24h", v)} />
+            <NumField label={t.multiplier} value={(cond as any).multiplier} step={0.1} onChange={(v) => setField("multiplier", v)} />
+            <NumField label={t.min24h} value={(cond as any).min24h} onChange={(v) => setField("min24h", v)} />
           </>
         ) : (
           <>
-            <NumField label="窗口（小时）" value={(cond as any).windowHours} onChange={(v) => setField("windowHours", v)} />
+            <NumField label={t.windowHours} value={(cond as any).windowHours} onChange={(v) => setField("windowHours", v)} />
             <NumField
-              label={isPct ? "阈值（%）" : "阈值（分）"}
+              label={isPct ? t.thresholdPercent : t.thresholdScore}
               value={isPct ? Math.round((cond as any).threshold * 100) : (cond as any).threshold}
               step={isPct ? 1 : 0.1}
               onChange={(v) => setField("threshold", isPct ? v / 100 : v)}
             />
-            <NumField label="最少事件" value={(cond as any).minEvents} onChange={(v) => setField("minEvents", v)} />
+            <NumField label={t.minEvents} value={(cond as any).minEvents} onChange={(v) => setField("minEvents", v)} />
           </>
         )}
       </div>
 
       <div>
-        <div className="mb-1.5 text-xs text-text-tertiary">推送到通道（多选）</div>
+        <div className="mb-1.5 text-xs text-text-tertiary">{t.channelsMulti}</div>
         {channels.length === 0 ? (
-          <p className="text-xs text-text-quaternary">先添加通道再关联。</p>
+          <p className="text-xs text-text-quaternary">{t.addChannelFirst}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {channels.map((ch) => (
@@ -480,7 +529,7 @@ function RuleForm({
         )}
       </div>
 
-      <button type="submit" className={btnPrimary}>保存规则</button>
+      <button type="submit" className={btnPrimary}>{t.saveRule}</button>
     </form>
   )
 }

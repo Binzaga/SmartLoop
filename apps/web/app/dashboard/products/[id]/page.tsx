@@ -1,5 +1,6 @@
 import { adminFetch } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { HealthRing } from "@/components/HealthRing"
 import { Sparkline } from "@/components/Sparkline"
 import {
@@ -14,6 +15,10 @@ import {
   IconThumbsDown,
   IconThumbsUp,
 } from "@/components/icons"
+import type { DashboardStrings } from "@/lib/dashboard-i18n"
+import { dateLocale, replaceVars } from "@/lib/dashboard-i18n"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
+import type { Locale } from "@/lib/i18n"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -92,6 +97,7 @@ const TAG_META: Record<string, { label: string; tone: string }> = {
 export default async function ProductDetail(props: {
   params: Promise<{ id: string }>
 }) {
+  const { locale, t } = await getDashboardI18n()
   const { id } = await props.params
   let data: ProductDetail | undefined
   try {
@@ -117,9 +123,9 @@ export default async function ProductDetail(props: {
 
   return (
     <>
-      <DashboardNav productName={product.name} />
+      <DashboardNav productName={product.name} t={t} locale={locale} />
       <main className="mx-auto max-w-7xl px-6 pb-20 pt-8">
-        <Breadcrumb productId={product.id} productName={product.name} />
+        <Breadcrumb productId={product.id} productName={product.name} t={t} />
 
         <header className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3">
           <div className="md:col-span-2">
@@ -131,14 +137,14 @@ export default async function ProductDetail(props: {
             </div>
             {product.ownerTeam && (
               <p className="text-sm text-text-secondary">
-                Owner · <span className="text-text-primary">{product.ownerTeam}</span>
+                {t.product.owner} · <span className="text-text-primary">{product.ownerTeam}</span>
               </p>
             )}
             {product.description && (
               <p className="mt-3 max-w-2xl text-sm text-text-tertiary">{product.description}</p>
             )}
             <p className="mt-2 text-[11px] text-text-quaternary">
-              Created {new Date(product.createdAt).toLocaleDateString("zh-CN")}
+              {t.product.created} {new Date(product.createdAt).toLocaleDateString(dateLocale(locale))}
             </p>
           </div>
           <div className="flex items-center justify-end gap-6">
@@ -149,14 +155,14 @@ export default async function ProductDetail(props: {
                   href={`/dashboard/products/${product.id}/alerts`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-[11px] text-text-secondary hover:border-border hover:text-text-primary"
                 >
-                  告警配置
+                  {t.product.alertConfig}
                   <IconArrowRight size={11} />
                 </Link>
                 <Link
                   href={`/dashboard/products/${product.id}/replays`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-[11px] text-text-secondary hover:border-border hover:text-text-primary"
                 >
-                  Replay sandbox
+                  {t.product.replaySandbox}
                   <IconArrowRight size={11} />
                 </Link>
               </div>
@@ -168,29 +174,29 @@ export default async function ProductDetail(props: {
         <section className="mb-10 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi
             icon={<IconActivity size={14} />}
-            label="24h events"
+            label={t.product.events24h}
             value={stats.event_count_24h.toLocaleString()}
-            sub={`${stats.event_count_7d.toLocaleString()} in 7d`}
+            sub={replaceVars(t.product.in7d, { count: stats.event_count_7d.toLocaleString() })}
           />
           <Kpi
             icon={<IconHeart size={14} />}
-            label="Avg score 24h"
+            label={t.product.avgScore24h}
             value={stats.avg_overall_24h !== null ? stats.avg_overall_24h.toFixed(2) : "—"}
-            sub={stats.avg_overall_7d !== null ? `7d: ${stats.avg_overall_7d.toFixed(2)}` : "no judged events"}
+            sub={stats.avg_overall_7d !== null ? replaceVars(t.product.avgScore7d, { score: stats.avg_overall_7d.toFixed(2) }) : t.product.noJudgedEvents}
             tone={stats.avg_overall_24h !== null && stats.avg_overall_24h < 3.5 ? "warn" : "default"}
           />
           <Kpi
             icon={<IconBrain size={14} />}
-            label="Hallucination 24h"
+            label={t.product.hallucination24h}
             value={stats.hallucination_24h.toString()}
             sub={stats.event_count_24h > 0 ? `${((stats.hallucination_24h / stats.event_count_24h) * 100).toFixed(1)}%` : "0%"}
             tone={stats.hallucination_24h > 0 ? "warn" : "default"}
           />
           <Kpi
             icon={<IconClock size={14} />}
-            label="Avg latency"
+            label={t.product.avgLatency}
             value={stats.avg_latency_24h > 0 ? `${stats.avg_latency_24h}ms` : "—"}
-            sub={stats.event_count_24h > 0 ? "all 24h events" : "no events"}
+            sub={stats.event_count_24h > 0 ? t.product.all24hEvents : t.product.noEvents}
           />
         </section>
 
@@ -199,23 +205,23 @@ export default async function ProductDetail(props: {
           <div className="mb-3 flex items-baseline justify-between border-b border-border-soft pb-3">
             <h2 className="inline-flex items-center gap-2 text-base font-semibold tracking-tight">
               <IconChart size={14} className="text-accent-from" />
-              7d Activity Trend
+              {t.product.activityTrend}
             </h2>
             <span className="text-[11px] text-text-tertiary">
-              {trend.length} day buckets
+              {replaceVars(t.product.dayBuckets, { count: trend.length })}
             </span>
           </div>
           <div className="sl-card p-6">
             {trend.length === 0 ? (
-              <p className="py-6 text-center text-sm text-text-tertiary">No activity in last 7 days</p>
+              <p className="py-6 text-center text-sm text-text-tertiary">{t.product.noActivity7d}</p>
             ) : (
               <div className="flex items-end gap-6">
                 <Sparkline values={series} width={600} height={80} />
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                   {trend.slice(-4).map((d) => (
                     <div key={d.day}>
-                      <p className="text-text-tertiary">{new Date(d.day).toLocaleDateString("zh-CN", { month: "short", day: "numeric" })}</p>
-                      <p className="font-medium tabular-nums">{d.events} events</p>
+                      <p className="text-text-tertiary">{new Date(d.day).toLocaleDateString(dateLocale(locale), { month: "short", day: "numeric" })}</p>
+                      <p className="font-medium tabular-nums">{d.events} {t.product.events}</p>
                     </div>
                   ))}
                 </div>
@@ -230,10 +236,10 @@ export default async function ProductDetail(props: {
             <div className="mb-3 flex items-baseline justify-between border-b border-border-soft pb-3">
               <h2 className="inline-flex items-center gap-2 text-base font-semibold tracking-tight">
                 <IconAlert size={14} className="text-red-400" />
-                Firing Alerts
+                {t.product.firingAlerts}
               </h2>
               <span className="text-[11px] text-red-300">
-                {alerts.filter((a) => a.status === "firing").length} active
+                {replaceVars(t.product.active, { count: alerts.filter((a) => a.status === "firing").length })}
               </span>
             </div>
             <div className="space-y-3">
@@ -268,12 +274,14 @@ export default async function ProductDetail(props: {
                           </span>
                         </div>
                         <p className="mt-1.5 text-sm text-text-secondary">
-                          24h: <span className="font-medium tabular-nums text-text-primary">{ctx.count24h}</span> events
-                          · baseline {ctx.baselineDaily}/day · spike{" "}
-                          <span className="font-medium tabular-nums text-text-primary">{ctx.ratio?.toFixed?.(1) ?? "∞"}×</span>
+                          {replaceVars(t.product.alertStats, {
+                            count: String(ctx.count24h),
+                            baseline: String(ctx.baselineDaily),
+                            ratio: String(ctx.ratio?.toFixed?.(1) ?? "∞"),
+                          })}
                         </p>
                         <p className="mt-2 text-[11px] text-text-tertiary">
-                          Triggered {new Date(a.triggeredAt).toLocaleString("zh-CN", { hour12: false })}
+                          {t.product.triggered} {new Date(a.triggeredAt).toLocaleString(dateLocale(locale), { hour12: false })}
                         </p>
                       </div>
                     </div>
@@ -288,12 +296,12 @@ export default async function ProductDetail(props: {
           <div className="mb-3 flex items-baseline justify-between border-b border-border-soft pb-3">
             <h2 className="inline-flex items-center gap-2 text-base font-semibold tracking-tight">
               <IconAlert size={14} className="text-accent-from" />
-              Bad-Case Clusters
+              {t.product.badCaseClusters}
             </h2>
             <span className="text-[11px] text-text-tertiary">
               {clusters.length > 0
-                ? `${clusters.length} active · auto-grouped by cluster worker`
-                : "Auto-clustering · runs every minute"}
+                ? replaceVars(t.product.clustersActive, { count: clusters.length })
+                : t.product.autoClustering}
             </span>
           </div>
 
@@ -308,7 +316,7 @@ export default async function ProductDetail(props: {
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-semibold tabular-nums">{c.eventCount24h}</p>
-                      <p className="text-[10px] uppercase tracking-wider text-text-tertiary">24h</p>
+                      <p className="text-[10px] uppercase tracking-wider text-text-tertiary">{t.product.cluster24h}</p>
                     </div>
                   </div>
                   {c.description && (
@@ -317,14 +325,17 @@ export default async function ProductDetail(props: {
                   <div className="border-t border-border-soft pt-3 text-[11px]">
                     <div className="flex items-center justify-between text-text-tertiary">
                       <span>
-                        {c.eventCount7d} in 7d · {c.eventCountTotal} total
+                        {replaceVars(t.product.clusterStats, {
+                          events7d: c.eventCount7d,
+                          total: c.eventCountTotal,
+                        })}
                       </span>
                       {c.representativeEventIds.length > 0 && (
                         <Link
                           href={`/dashboard/events/${c.representativeEventIds[0]}`}
                           className="inline-flex items-center gap-1 hover:text-text-primary"
                         >
-                          See example <IconArrowRight size={10} />
+                          {t.product.seeExample} <IconArrowRight size={10} />
                         </Link>
                       )}
                     </div>
@@ -332,7 +343,7 @@ export default async function ProductDetail(props: {
                       href={`/dashboard/products/${product.id}/replays/new?source=cluster&clusterId=${c.id}&clusterName=${encodeURIComponent(c.name)}&name=${encodeURIComponent("Fix for " + c.name)}`}
                       className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent-from/30 bg-accent-from/10 px-3 py-1.5 text-[11px] font-medium text-accent-from transition hover:bg-accent-from/15"
                     >
-                      Test a new prompt on this cluster
+                      {t.product.testPromptOnCluster}
                       <IconArrowRight size={10} />
                     </Link>
                   </div>
@@ -343,14 +354,14 @@ export default async function ProductDetail(props: {
 
           {tagDistribution.length === 0 ? (
             <div className="sl-card sl-dots p-12 text-center text-sm text-text-tertiary">
-              No bad cases in last 24 hours. Healthy! 🎉
+              {t.product.noBadCases}
             </div>
           ) : (
             <div className="sl-card p-6">
               <ClusterStackedBar dist={tagDistribution} />
               <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {tagDistribution.map((d) => (
-                  <ClusterRow key={d.tag} tag={d.tag} count={d.count} />
+                  <ClusterRow key={d.tag} tag={d.tag} count={d.count} t={t} />
                 ))}
               </div>
             </div>
@@ -362,21 +373,29 @@ export default async function ProductDetail(props: {
           <div className="mb-3 flex items-baseline justify-between border-b border-border-soft pb-3">
             <h2 className="inline-flex items-center gap-2 text-base font-semibold tracking-tight">
               <IconActivity size={14} className="text-accent-from" />
-              Recent Events
+              {t.product.recentEvents}
             </h2>
-            <span className="text-[11px] text-text-tertiary">{recentEvents.length} of latest</span>
+            <span className="text-[11px] text-text-tertiary">{replaceVars(t.product.latestCount, { count: recentEvents.length })}</span>
           </div>
-          <EventTable events={recentEvents} />
+          <EventTable events={recentEvents} t={t} locale={locale} />
         </section>
       </main>
-      <Footer />
+      <Footer t={t} />
     </>
   )
 }
 
 // ============================================================================
 
-function DashboardNav({ productName }: { productName: string }) {
+function DashboardNav({
+  productName,
+  t,
+  locale,
+}: {
+  productName: string
+  t: DashboardStrings
+  locale: Locale
+}) {
   return (
     <header className="sl-glass sticky top-0 z-30 border-b border-border-soft">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
@@ -388,26 +407,37 @@ function DashboardNav({ productName }: { productName: string }) {
           <span className="text-text-quaternary">/</span>
           <span className="text-sm text-text-secondary">{productName}</span>
         </div>
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-xs text-text-secondary hover:border-border"
-        >
-          ← Back to overview
-        </Link>
+        <div className="flex items-center gap-2">
+          <LanguageSwitch locale={locale} />
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border-soft bg-bg-elev-1 px-3 py-1.5 text-xs text-text-secondary hover:border-border"
+          >
+            {t.common.backToOverview}
+          </Link>
+        </div>
       </div>
     </header>
   )
 }
 
-function Breadcrumb({ productId, productName }: { productId: string; productName: string }) {
+function Breadcrumb({
+  productId,
+  productName,
+  t,
+}: {
+  productId: string
+  productName: string
+  t: DashboardStrings
+}) {
   return (
     <nav className="mb-6 flex items-center gap-2 text-xs text-text-tertiary">
       <Link href="/dashboard" className="hover:text-text-primary">
-        Dashboard
+        {t.common.dashboard}
       </Link>
       <span>/</span>
       <Link href="/dashboard" className="hover:text-text-primary">
-        Products
+        {t.common.products}
       </Link>
       <span>/</span>
       <span className="text-text-secondary">
@@ -464,8 +494,17 @@ function ClusterStackedBar({ dist }: { dist: Array<{ tag: string; count: number 
   )
 }
 
-function ClusterRow({ tag, count }: { tag: string; count: number }) {
+function ClusterRow({
+  tag,
+  count,
+  t,
+}: {
+  tag: string
+  count: number
+  t: DashboardStrings
+}) {
   const meta = TAG_META[tag] ?? { label: tag, tone: "amber" }
+  const label = t.tagLabels[tag as keyof typeof t.tagLabels] ?? meta.label
   const tone =
     meta.tone === "red"
       ? "border-red-500/30 bg-red-500/10 text-red-300"
@@ -486,7 +525,7 @@ function ClusterRow({ tag, count }: { tag: string; count: number }) {
     <div className={`flex items-center justify-between rounded-lg border bg-bg-elev-2/40 p-3 ${tone.split(" ").filter(c => c.startsWith("border")).join(" ")}`}>
       <span className="inline-flex items-center gap-2">
         <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-        <span className="text-sm">{meta.label}</span>
+        <span className="text-sm">{label}</span>
       </span>
       <span className="tabular-nums text-sm font-medium">{count}</span>
     </div>
@@ -495,12 +534,16 @@ function ClusterRow({ tag, count }: { tag: string; count: number }) {
 
 function EventTable({
   events,
+  t,
+  locale,
 }: {
   events: ProductDetail["recentEvents"]
+  t: DashboardStrings
+  locale: Locale
 }) {
   if (events.length === 0) {
     return (
-      <div className="sl-card sl-dots p-12 text-center text-sm text-text-tertiary">No events yet</div>
+      <div className="sl-card sl-dots p-12 text-center text-sm text-text-tertiary">{t.product.noEventsYet}</div>
     )
   }
   return (
@@ -508,11 +551,11 @@ function EventTable({
       <table className="w-full text-sm">
         <thead className="border-b border-border-soft bg-bg-elev-2/40 text-left text-[10px] uppercase tracking-[0.18em] text-text-tertiary">
           <tr>
-            <th className="px-5 py-3 font-medium">Time</th>
-            <th className="px-5 py-3 font-medium">User input</th>
-            <th className="px-5 py-3 font-medium">Score</th>
-            <th className="px-5 py-3 font-medium">Tags</th>
-            <th className="px-5 py-3 font-medium">Feedback</th>
+            <th className="px-5 py-3 font-medium">{t.product.time}</th>
+            <th className="px-5 py-3 font-medium">{t.product.userInput}</th>
+            <th className="px-5 py-3 font-medium">{t.product.score}</th>
+            <th className="px-5 py-3 font-medium">{t.product.tags}</th>
+            <th className="px-5 py-3 font-medium">{t.product.feedback}</th>
             <th className="px-5 py-3 font-medium" />
           </tr>
         </thead>
@@ -525,7 +568,7 @@ function EventTable({
               }`}
             >
               <td className="px-5 py-3 align-top text-[11px] text-text-tertiary whitespace-nowrap tabular-nums">
-                {new Date(e.createdAt).toLocaleString("zh-CN", { hour12: false })}
+                {new Date(e.createdAt).toLocaleString(dateLocale(locale), { hour12: false })}
               </td>
               <td className="px-5 py-3 align-top">
                 <div className="max-w-md truncate" title={e.inputMessage ?? ""}>
@@ -557,7 +600,7 @@ function EventTable({
                   href={`/dashboard/events/${e.id}`}
                   className="inline-flex items-center gap-1 text-[11px] text-text-tertiary opacity-0 transition group-hover:opacity-100 hover:text-text-primary"
                 >
-                  Details <IconArrowRight size={10} />
+                  {t.product.details} <IconArrowRight size={10} />
                 </Link>
               </td>
             </tr>
@@ -604,10 +647,10 @@ function Tag({ t }: { t: string }) {
   )
 }
 
-function Footer() {
+function Footer({ t }: { t: DashboardStrings }) {
   return (
     <footer className="border-t border-border-soft py-6 text-center text-[11px] text-text-tertiary">
-      <span>SmartLoop · MIT licensed</span>
+      <span>{t.common.footer}</span>
     </footer>
   )
 }

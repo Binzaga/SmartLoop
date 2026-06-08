@@ -1,6 +1,8 @@
 import { BrandMark } from "@/components/BrandMark"
 import { LoginForm } from "@/components/LoginForm"
 import { getCurrentUser } from "@/lib/api"
+import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
+import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 
@@ -10,6 +12,7 @@ export default async function LoginPage(props: {
   searchParams: Promise<{ next?: string; mode?: string }>
 }) {
   const user = await getCurrentUser()
+  const { locale, t } = await getDashboardI18n()
   const sp = await props.searchParams
   if (user) {
     redirect(sp.next ?? "/dashboard")
@@ -23,13 +26,16 @@ export default async function LoginPage(props: {
             <BrandMark size={26} />
             <span className="text-base font-semibold tracking-tight">SmartLoop</span>
           </Link>
-          <Link
-            href="https://github.com/Binzaga/SmartLoop"
-            target="_blank"
-            className="text-xs text-text-tertiary hover:text-text-primary"
-          >
-            github
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="https://github.com/Binzaga/SmartLoop"
+              target="_blank"
+              className="text-xs text-text-tertiary hover:text-text-primary"
+            >
+              github
+            </Link>
+            <LanguageSwitch locale={locale} />
+          </div>
         </div>
       </header>
 
@@ -42,21 +48,21 @@ export default async function LoginPage(props: {
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
               </span>
               <span className="text-[10px] uppercase tracking-[0.18em] text-text-secondary">
-                self-hosted instance
+                {t.login.instance}
               </span>
             </span>
-            <h1 className="text-2xl font-semibold tracking-tight">Welcome to SmartLoop</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{t.login.title}</h1>
             <p className="mt-2 text-sm text-text-secondary">
-              Sign in or create an account to access your dashboard.
+              {t.login.subtitle}
             </p>
           </div>
 
-          <LoginForm defaultMode={sp.mode === "signup" ? "signup" : "login"} next={sp.next} />
+          <LoginForm defaultMode={sp.mode === "signup" ? "signup" : "login"} next={sp.next} t={t.login} />
 
           <p className="mt-8 text-center text-[11px] text-text-tertiary">
-            The first user to sign up on this instance becomes the admin.
+            {t.login.firstUser}
             <br />
-            Self-host docs:{" "}
+            {t.login.docsPrefix}{" "}
             <Link
               href="https://github.com/Binzaga/SmartLoop/blob/main/docs/DEVELOPMENT.md"
               target="_blank"
