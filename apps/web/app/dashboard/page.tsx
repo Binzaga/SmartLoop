@@ -2,6 +2,7 @@ import { adminFetch, type ProductHealth, type EventSummary } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
 import { UserMenu } from "@/components/UserMenu"
 import { LanguageSwitch } from "@/components/LanguageSwitch"
+import { ThemeToggle } from "@/components/ThemeToggle"
 import { HealthRing } from "@/components/HealthRing"
 import { Sparkline } from "@/components/Sparkline"
 import {
@@ -134,6 +135,7 @@ function TopBar({ t, locale }: { t: DashboardStrings; locale: Locale }) {
 
         <div className="flex items-center gap-2.5">
           <LiveBadge t={t} />
+          <ThemeToggle />
           <LanguageSwitch locale={locale} />
           <UserMenu t={t.userMenu} />
         </div>
@@ -189,7 +191,7 @@ function Hero({
           <Link
             href="https://github.com/Binzaga/SmartLoop/blob/main/docs/SDK.md"
             target="_blank"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2.5 text-sm font-medium text-bg-base shadow-lg shadow-accent-from/20 transition hover:shadow-accent-from/30"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2.5 text-sm font-medium text-accent-contrast shadow-lg shadow-accent-from/20 transition hover:shadow-accent-from/30"
           >
             {t.home.integrateProduct}
             <IconArrowRight size={14} />
@@ -349,8 +351,8 @@ function SpotlightStrip({
                 <>
                   <span className="text-[11px] text-text-tertiary">·</span>
                   <div className="flex flex-wrap gap-1">
-                    {spotlight.tags.map((t) => (
-                      <Tag key={t} t={t} />
+                    {spotlight.tags.map((tag) => (
+                      <Tag key={tag} tag={tag} strings={t} />
                     ))}
                   </div>
                 </>
@@ -479,7 +481,7 @@ function ProductCard({ p, t }: { p: ProductHealth; t: DashboardStrings }) {
           </div>
         </div>
 
-        <HealthRing score={p.healthScore} />
+        <HealthRing score={p.healthScore} label={t.common.health} />
       </div>
 
       <div className="sl-divider mt-5" />
@@ -521,7 +523,7 @@ function ProductIcon({ id }: { id: string }) {
 
   return (
     <div
-      className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold text-bg-base"
+      className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold text-accent-contrast"
       style={{ background: `linear-gradient(135deg, ${p.from}, ${p.to})` }}
     >
       {initial}
@@ -624,8 +626,8 @@ function EventTable({
               </td>
               <td className="px-5 py-3.5 align-top">
                 <div className="flex flex-wrap gap-1">
-                  {e.tags.map((t) => (
-                    <Tag key={t} t={t} />
+                  {e.tags.map((tag) => (
+                    <Tag key={tag} tag={tag} strings={t} />
                   ))}
                 </div>
               </td>
@@ -683,27 +685,27 @@ function ScoreChip({
   )
 }
 
-function Tag({ t }: { t: string }) {
+function Tag({ tag, strings }: { tag: string; strings: DashboardStrings }) {
   const tone =
-    t === "good"
+    tag === "good"
       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-      : t === "hallucination" || t.includes("safety")
+      : tag === "hallucination" || tag.includes("safety")
         ? "border-red-500/30 bg-red-500/10 text-red-300"
-        : t.includes("too_long") || t.includes("too_short")
+        : tag.includes("too_long") || tag.includes("too_short")
           ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-          : t.includes("multilingual") || t.includes("wrong_lookup")
+          : tag.includes("multilingual") || tag.includes("wrong_lookup")
             ? "border-indigo-500/30 bg-indigo-500/10 text-indigo-300"
             : "border-border bg-bg-elev-2 text-text-secondary"
   const icon =
-    t === "good" ? <IconCheck size={9} /> :
-    t === "hallucination" ? <IconBrain size={9} /> :
-    t.includes("safety") ? <IconShield size={9} /> :
+    tag === "good" ? <IconCheck size={9} /> :
+    tag === "hallucination" ? <IconBrain size={9} /> :
+    tag.includes("safety") ? <IconShield size={9} /> :
     null
 
   return (
     <span className={`sl-pill ${tone}`}>
       {icon}
-      {t}
+      {strings.tagLabels[tag as keyof typeof strings.tagLabels] ?? tag}
     </span>
   )
 }

@@ -29,7 +29,7 @@ export function UserMenu({ t }: { t: DashboardStrings["userMenu"] }) {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-2 rounded-lg border border-border-soft bg-bg-elev-1 px-2 py-1 transition hover:border-border"
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-accent-from to-accent-to text-[10px] font-semibold text-bg-base">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-accent-from to-accent-to text-[10px] font-semibold text-accent-contrast">
           {initial}
         </span>
         <span className="hidden text-xs text-text-secondary md:inline">

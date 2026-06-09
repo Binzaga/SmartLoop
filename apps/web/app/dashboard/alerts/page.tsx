@@ -2,7 +2,12 @@ import { adminFetch } from "@/lib/api"
 import { BrandMark } from "@/components/BrandMark"
 import { LanguageSwitch } from "@/components/LanguageSwitch"
 import { IconAlert, IconArrowRight, IconClock } from "@/components/icons"
-import { dateLocale, replaceVars } from "@/lib/dashboard-i18n"
+import {
+  alertDisplayTitle,
+  alertSeverityLabel,
+  dateLocale,
+  replaceVars,
+} from "@/lib/dashboard-i18n"
 import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import Link from "next/link"
 
@@ -108,9 +113,9 @@ export default async function GlobalAlertsPage() {
                           SEV_CLS[a.severity] ?? SEV_CLS.info
                         }`}
                       >
-                        {a.severity}
+                        {alertSeverityLabel(a.severity, t)}
                       </span>
-                      <span className="font-medium">{a.title}</span>
+                      <span className="font-medium">{alertDisplayTitle(a.title, a.context, t)}</span>
                       {a.status === "resolved" && (
                         <span className="text-[11px] text-text-quaternary">{t.alerts.resolved}</span>
                       )}

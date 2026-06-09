@@ -73,7 +73,7 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
             <LanguageSwitch locale={locale} />
             <Link
               href={`/dashboard/products/${id}/replays/new?source=recent`}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-4 py-2 text-sm font-medium text-bg-base"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-4 py-2 text-sm font-medium text-accent-contrast"
             >
               <IconBolt size={12} />
               {t.replayList.newReplay}
@@ -101,7 +101,7 @@ export default async function ReplaysList(props: { params: Promise<{ id: string 
             </p>
             <Link
               href={`/dashboard/products/${id}/replays/new?source=recent`}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2 text-sm font-medium text-bg-base"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2 text-sm font-medium text-accent-contrast"
             >
               <IconBolt size={12} />
               {t.replayList.firstReplay}

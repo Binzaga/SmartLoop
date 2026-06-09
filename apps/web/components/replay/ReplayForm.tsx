@@ -178,7 +178,7 @@ export function ReplayForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2 text-sm font-medium text-bg-base disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 py-2 text-sm font-medium text-accent-contrast disabled:opacity-50"
         >
           {pending ? t.queueing : t.start}
           <IconArrowRight size={14} />

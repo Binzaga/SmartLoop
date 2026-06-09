@@ -98,7 +98,7 @@ function MarketingNav({ t, locale }: { t: Strings; locale: Locale }) {
           </Link>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-br from-accent-from to-accent-to px-3.5 py-1.5 text-xs font-medium text-bg-base"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-br from-accent-from to-accent-to px-3.5 py-1.5 text-xs font-medium text-accent-contrast"
           >
             {t.navOpenDashboard}
             <IconArrowRight size={11} />
@@ -171,7 +171,7 @@ function Hero({ t, locale }: { t: Strings; locale: Locale }) {
           >
             <Link
               href="/dashboard"
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-6 text-sm font-medium text-bg-base shadow-lg shadow-accent-from/25 transition hover:shadow-accent-from/40"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-6 text-sm font-medium text-accent-contrast shadow-lg shadow-accent-from/25 transition hover:shadow-accent-from/40"
             >
               {t.heroCtaPrimary}
               <IconArrowRight size={14} />
@@ -824,7 +824,7 @@ function OpenSourceSection({ t }: { t: Strings }) {
           <Link
             href="https://github.com/Binzaga/SmartLoop/blob/main/docs/DEVELOPMENT.md"
             target="_blank"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 text-sm font-medium text-bg-base"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-5 text-sm font-medium text-accent-contrast"
           >
             {t.osCtaPrimary}
             <IconArrowRight size={14} />
@@ -860,7 +860,7 @@ function CTASection({ t, locale }: { t: Strings; locale: Locale }) {
         <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/dashboard"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-6 text-sm font-medium text-bg-base shadow-lg shadow-accent-from/25"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-6 text-sm font-medium text-accent-contrast shadow-lg shadow-accent-from/25"
           >
             {t.heroCtaPrimary}
             <IconArrowRight size={14} />

@@ -2,10 +2,12 @@ export function HealthRing({
   score,
   size = 96,
   showLabel = true,
+  label = "Health",
 }: {
   score: number
   size?: number
   showLabel?: boolean
+  label?: string
 }) {
   const stroke = 7
   const r = (size - stroke) / 2
@@ -55,7 +57,7 @@ export function HealthRing({
         <span className={`text-3xl font-semibold tabular-nums tracking-tight ${tone.text}`}>{score}</span>
         {showLabel && (
           <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.18em] text-text-tertiary">
-            HEALTH
+            {label}
           </span>
         )}
       </div>

@@ -16,7 +16,12 @@ import {
   IconThumbsUp,
 } from "@/components/icons"
 import type { DashboardStrings } from "@/lib/dashboard-i18n"
-import { dateLocale, replaceVars } from "@/lib/dashboard-i18n"
+import {
+  alertDisplayTitle,
+  alertSeverityLabel,
+  dateLocale,
+  replaceVars,
+} from "@/lib/dashboard-i18n"
 import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import type { Locale } from "@/lib/i18n"
 import Link from "next/link"
@@ -149,7 +154,7 @@ export default async function ProductDetail(props: {
           </div>
           <div className="flex items-center justify-end gap-6">
             <div className="flex flex-col items-end gap-3">
-              <HealthRing score={healthScore} size={104} />
+              <HealthRing score={healthScore} size={104} label={t.common.health} />
               <div className="flex items-center gap-2">
                 <Link
                   href={`/dashboard/products/${product.id}/alerts`}
@@ -262,7 +267,7 @@ export default async function ProductDetail(props: {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="font-semibold">{a.title}</p>
+                          <p className="font-semibold">{alertDisplayTitle(a.title, a.context, t)}</p>
                           <span
                             className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${
                               a.severity === "critical"
@@ -270,7 +275,7 @@ export default async function ProductDetail(props: {
                                 : "border-amber-500/30 bg-amber-500/10 text-amber-300"
                             }`}
                           >
-                            {a.severity}
+                            {alertSeverityLabel(a.severity, t)}
                           </span>
                         </div>
                         <p className="mt-1.5 text-sm text-text-secondary">
@@ -307,11 +312,13 @@ export default async function ProductDetail(props: {
 
           {clusters.length > 0 && (
             <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-              {clusters.map((c) => (
+              {clusters.map((c) => {
+                const clusterName = t.tagLabels[c.category as keyof typeof t.tagLabels] ?? c.name
+                return (
                 <div key={c.id} className="sl-card sl-card-hover p-5">
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="text-[15px] font-semibold tracking-tight">{c.name}</h3>
+                      <h3 className="text-[15px] font-semibold tracking-tight">{clusterName}</h3>
                       <code className="sl-mono text-[10px] text-text-tertiary">{c.category}</code>
                     </div>
                     <div className="text-right">
@@ -340,7 +347,7 @@ export default async function ProductDetail(props: {
                       )}
                     </div>
                     <Link
-                      href={`/dashboard/products/${product.id}/replays/new?source=cluster&clusterId=${c.id}&clusterName=${encodeURIComponent(c.name)}&name=${encodeURIComponent("Fix for " + c.name)}`}
+                      href={`/dashboard/products/${product.id}/replays/new?source=cluster&clusterId=${c.id}&clusterName=${encodeURIComponent(clusterName)}&name=${encodeURIComponent(replaceVars(t.product.fixForCluster, { cluster: clusterName }))}`}
                       className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent-from/30 bg-accent-from/10 px-3 py-1.5 text-[11px] font-medium text-accent-from transition hover:bg-accent-from/15"
                     >
                       {t.product.testPromptOnCluster}
@@ -348,7 +355,8 @@ export default async function ProductDetail(props: {
                     </Link>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
 
@@ -585,8 +593,8 @@ function EventTable({
               </td>
               <td className="px-5 py-3 align-top">
                 <div className="flex flex-wrap gap-1">
-                  {e.tags.map((t) => (
-                    <Tag key={t} t={t} />
+                  {e.tags.map((tag) => (
+                    <Tag key={tag} tag={tag} strings={t} />
                   ))}
                 </div>
               </td>
@@ -628,10 +636,10 @@ function ScoreChip({ score }: { score: number | null }) {
   )
 }
 
-function Tag({ t }: { t: string }) {
-  const meta = TAG_META[t]
+function Tag({ tag, strings }: { tag: string; strings: DashboardStrings }) {
+  const meta = TAG_META[tag]
   const tone =
-    t === "good"
+    tag === "good"
       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
       : meta?.tone === "red"
         ? "border-red-500/30 bg-red-500/10 text-red-300"
@@ -642,7 +650,7 @@ function Tag({ t }: { t: string }) {
             : "border-border bg-bg-elev-2 text-text-secondary"
   return (
     <span className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${tone}`}>
-      {meta?.label ?? t}
+      {strings.tagLabels[tag as keyof typeof strings.tagLabels] ?? meta?.label ?? tag}
     </span>
   )
 }

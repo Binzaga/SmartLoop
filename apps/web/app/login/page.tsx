@@ -3,6 +3,7 @@ import { LoginForm } from "@/components/LoginForm"
 import { getCurrentUser } from "@/lib/api"
 import { getDashboardI18n } from "@/lib/dashboard-i18n-server"
 import { LanguageSwitch } from "@/components/LanguageSwitch"
+import { ThemeToggle } from "@/components/ThemeToggle"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 
@@ -27,6 +28,7 @@ export default async function LoginPage(props: {
             <span className="text-base font-semibold tracking-tight">SmartLoop</span>
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href="https://github.com/Binzaga/SmartLoop"
               target="_blank"

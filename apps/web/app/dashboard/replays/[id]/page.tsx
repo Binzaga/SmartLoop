@@ -122,7 +122,7 @@ export default async function ReplayDetail(props: { params: Promise<{ id: string
           {run.status === "completed" && (
             <Link
               href={`/dashboard/products/${run.productId}/replays/new?name=${encodeURIComponent(run.name + " — iter")}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-4 py-2 text-sm font-medium text-bg-base"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to px-4 py-2 text-sm font-medium text-accent-contrast"
             >
               {t.replayDetail.iterate}
               <IconArrowRight size={14} />
@@ -359,7 +359,7 @@ function ResultRow({
         <div className="p-5">
           <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-text-tertiary">
             <span>{t.replayDetail.oldOutput}</span>
-            <TagRow tags={result.oldTags} />
+            <TagRow tags={result.oldTags} strings={t} />
           </div>
           <pre className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-secondary">
             {result.oldOutput ?? <span className="text-text-tertiary">{t.common.emptyOutput}</span>}
@@ -368,7 +368,7 @@ function ResultRow({
         <div className="p-5">
           <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-widest text-text-tertiary">
             <span className="text-accent-from">{t.replayDetail.newOutput}</span>
-            <TagRow tags={result.newTags} />
+            <TagRow tags={result.newTags} strings={t} />
           </div>
           <pre className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-primary">
             {result.newOutput}
@@ -401,22 +401,22 @@ function ScorePill({ score }: { score: number | null }) {
   )
 }
 
-function TagRow({ tags }: { tags: string[] }) {
+function TagRow({ tags, strings }: { tags: string[]; strings: DashboardStrings }) {
   if (!tags?.length) return null
   return (
     <div className="flex flex-wrap gap-1">
-      {tags.map((t) => (
+      {tags.map((tag) => (
         <span
-          key={t}
+          key={tag}
           className={`rounded-full border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider ${
-            t === "good"
+            tag === "good"
               ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-              : t === "hallucination" || t.includes("safety")
+              : tag === "hallucination" || tag.includes("safety")
                 ? "border-red-500/30 bg-red-500/10 text-red-300"
                 : "border-amber-500/30 bg-amber-500/10 text-amber-300"
           }`}
         >
-          {t}
+          {strings.tagLabels[tag as keyof typeof strings.tagLabels] ?? tag}
         </span>
       ))}
     </div>

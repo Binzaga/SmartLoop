@@ -84,7 +84,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to text-sm font-medium text-bg-base transition disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-accent-from to-accent-to text-sm font-medium text-accent-contrast transition disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPending ? t.wait : mode === "signup" ? t.signUp : t.signIn}
           {!isPending && <IconArrowRight size={14} />}
